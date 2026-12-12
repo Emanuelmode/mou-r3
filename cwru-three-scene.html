@@ -854,7 +854,7 @@ button,select{font:inherit}
 a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
 a.back:hover{text-decoration:underline}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
-</style><link rel="stylesheet" href="visores.css">
+</style><link rel="stylesheet" href="visores.css?v=2">
 </head>
 <body class="cwru">
 <div class="page">
@@ -1011,6 +1011,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce
 
 <script type="module">
 import * as THREE from './visual-3d.js';
+import {rendererFor,windowGraph,ecgGraph,scalpMap,profileGraph} from './lectura-2d.js';
 
 const DATA = window.CWRU_OBSERVABILITY_DATA || {cases:[],windows:[],blocks:[]};
 const $ = id => document.getElementById(id);
@@ -1020,7 +1021,7 @@ const pct = x => (x===null || x===undefined || Number.isNaN(Number(x))) ? "—" 
 let selectedBloque = "DE12";
 let selectedCondición = "Normal";
 let replay = false;
-let replayT = 0;
+let lastCaseTime = 0;
 let activeView = "bearing";
 
 function currentCase(){
@@ -1097,7 +1098,7 @@ function updateUI(){
 
   drawWindowChart();
   drawSignalTrace();
-  updateSceneAccent();
+  refreshScene();
 }
 
 function deterministicSeed(text){
@@ -1129,7 +1130,7 @@ function drawSignalTrace(){
     activeWindow = replay ? Math.floor((now*5) % rows.length) : Math.floor((now*.9) % rows.length);
   }
   const wr = rows[activeWindow] || {};
-  const localOmega = Math.max(0, Math.min(1, wr.omega ?? omega));
+  const localOmega = wr.omega ?? omega;
 
   ctx.clearRect(0,0,w,h);
   ctx.fillStyle = "rgba(2,8,20,.36)";
@@ -1207,9 +1208,10 @@ function drawSignalTrace(){
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = "rgba(192,132,252,.90)";
     ctx.beginPath();
+    const low = Math.min(0, Math.floor(c.omega_min));
     rows.forEach((r,i)=>{
       const x = 24 + i*(w-48)/Math.max(1,rows.length-1);
-      const y = h-24 - Math.max(0,Math.min(1,r.omega||0))*(h*.26);
+      const y = h-36 - (r.omega-low)/(1-low)*(h*.26);
       i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
     });
     ctx.stroke();
@@ -1229,42 +1231,12 @@ function drawSignalTrace(){
   ctx.font = "16px ui-monospace, monospace";
   ctx.fillText(`ventana ${wr.window_id ?? activeWindow} · Ω ${fmt(localOmega,3)} · k ${wr.selected_k ?? k}`, 24, h-16);
 
+  if(document.body.classList.contains("flat"))windowGraph($("three-canvas"),rows,c.block+" · "+c.condition,activeWindow);
   $("signalLabel").textContent = family === "Normal" ? "vibración basal" : `${family} vibración · ${cond}`;
 }
 
 function drawWindowChart(){
-  const canvas = $("windowChart");
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width, h = canvas.height;
-  const rows = currentVentanas();
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle = "rgba(2,8,20,.35)";
-  ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle = "rgba(125,211,252,.16)";
-  ctx.lineWidth = 1;
-  for(let i=0;i<5;i++){
-    const y = 24 + i*(h-48)/4;
-    ctx.beginPath(); ctx.moveTo(36,y); ctx.lineTo(w-18,y); ctx.stroke();
-  }
-  ctx.fillStyle = "rgba(169,187,203,.8)";
-  ctx.font = "20px Inter, sans-serif";
-  ctx.fillText("Ω por ventana", 36, 28);
-  if(!rows.length) return;
-  const xs = rows.map((r,i)=>36 + i*(w-70)/(rows.length-1));
-  const ys = rows.map(r => h-28 - Math.max(0,Math.min(1,r.omega||0))*(h-64));
-  ctx.strokeStyle = "rgba(56,223,255,.90)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  xs.forEach((x,i)=> i ? ctx.lineTo(x,ys[i]) : ctx.moveTo(x,ys[i]));
-  ctx.stroke();
-  ctx.fillStyle = "rgba(245,158,11,.92)";
-  xs.forEach((x,i)=>{
-    const radius = 3 + Math.min(5, (rows[i].selected_k||1)/16);
-    ctx.beginPath(); ctx.arc(x,ys[i],radius,0,Math.PI*2); ctx.fill();
-  });
-  ctx.fillStyle = "rgba(253,230,138,.9)";
-  ctx.font = "18px ui-monospace, monospace";
-  ctx.fillText("tamaño del punto ≈ k seleccionado", 36, h-8);
+  windowGraph($("windowChart"),currentVentanas());
 }
 
 function switchPanel(name){
@@ -1276,17 +1248,36 @@ document.querySelectorAll(".dock .btn").forEach(b=>b.addEventListener("click",()
   document.querySelectorAll(".dock .btn").forEach(x=>x.classList.remove("active"));
   b.classList.add("active");
   activeView = b.dataset.view;
-  updateSceneAccent();
+  refreshScene();
 }));
 $("replayBtn").addEventListener("click", ()=>{
   replay = !replay;
+  lastCaseTime = performance.now();
   $("replayBtn").classList.toggle("active", replay);
   $("replayBtn").textContent = replay ? "Replay del pipeline en curso" : "Ejecutar replay del pipeline CWRU";
 });
 
 /* Three.js industrial scene */
 const canvas = $("three-canvas");
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+let renderer=null;
+let refreshScene=()=>{};
+initSelectors();
+updateUI();
+// La reproducción de casos, el trazado y el panel de datos no dependen de WebGL.
+function updateReading(){
+  if(document.hidden)return;
+  const now=performance.now();
+  if(replay && now-lastCaseTime>=2600){
+    lastCaseTime=now;
+    const options=$("conditionSelect");
+    options.selectedIndex=(options.selectedIndex+1)%options.length;
+    selectedCondición=options.value;
+    updateUI();
+  }else drawSignalTrace();
+}
+renderer=rendererFor(THREE,{canvas, antialias:true, alpha:true});
+setInterval(updateReading,50);
+if(renderer){
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
@@ -1445,7 +1436,7 @@ floor.rotation.x = -Math.PI/2;
 floor.position.y = -1.45;
 group.add(floor);
 
-function updateSceneAccent(){
+refreshScene=function(){
   const c = currentCase();
   if(!c) return;
   sensorDE.visible = c.block.startsWith("DE");
@@ -1527,24 +1518,12 @@ function animate(){
   sensorDEPulse.visible = sensorDE.visible || activeView==="sensor";
   sensorFEPulse.visible = sensorFE.visible || activeView==="sensor";
   group.rotation.y = Math.sin(performance.now()*0.00025)*.08;
-  if(replay){
-    replayT += .012;
-    const cases = DATA.cases.filter(x=>x.block===selectedBloque);
-    if(cases.length && replayT > 1){
-      replayT = 0;
-      const idx = cases.findIndex(x=>x.condition===selectedCondición);
-      selectedCondición = cases[(idx+1) % cases.length].condition;
-      $("conditionSelect").value = selectedCondición;
-      updateUI();
-    }
-  }
-  drawSignalTrace();
   renderer.render(scene,camera);
 }
 resize();
-initSelectors();
-updateUI();
+refreshScene();
 animate();
+} else {updateReading()}
 </script>
 </body>
 </html>

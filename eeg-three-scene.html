@@ -316,7 +316,7 @@ button{font:inherit;cursor:pointer}
 a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
 a.back:hover{text-decoration:underline}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
-</style><link rel="stylesheet" href="visores.css">
+</style><link rel="stylesheet" href="visores.css?v=2">
 </head>
 
 <body class="eeg">
@@ -443,6 +443,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce
 
 <script type="module">
 import * as THREE from './visual-3d.js';
+import {rendererFor,windowGraph,ecgGraph,scalpMap,profileGraph} from './lectura-2d.js';
 import { OrbitControls } from './visual-3d.js';
 
 const canvas = document.getElementById('three-canvas');
@@ -592,7 +593,9 @@ function setMetric(valueEl, meterEl, v){
   valueEl.textContent = v.toFixed(2);
   meterEl.style.width = Math.round(v * 100) + '%';
 }
+let drawMap=()=>{};
 function updateText(){
+  drawMap();
   sceneStatus.textContent = mode.status;
   stateTitle.textContent = mode.title;
   stateText.textContent = mode.text;
@@ -620,23 +623,30 @@ document.querySelectorAll('.tab[data-tab]').forEach(tab=>{
   });
 });
 
+let playbackTimer;
 document.getElementById('pipelineBtn').addEventListener('click', e=>{
   const btn = e.currentTarget;
   btn.classList.toggle('active');
+  clearInterval(playbackTimer);
+  if(btn.classList.contains('active')){
+    playbackTimer=setInterval(()=>{
+      if(document.hidden)return;
+      const modes=Object.keys(MODES);
+      const next=modes[(modes.indexOf(modeName)+1)%modes.length];
+      document.querySelector('[data-mode="'+next+'"]').click();
+    },3400);
+  }
   btn.textContent = btn.classList.contains('active')
     ? '⏸ Lectura EEG en reproducción'
     : '▶ Reproducir lectura EEG';
 });
 
 // ── WEBGL ───────────────────────────────────────────────
-let renderer;
-try{
-  renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
-}catch(e){
-  noWebgl.style.display = 'grid';
-  throw e;
-}
-
+updateText();
+const renderer=rendererFor(THREE,{canvas,antialias:true,alpha:true});
+if(!renderer){
+  drawMap=scalpMap(document.getElementById('three-canvas'),()=>mode);
+}else{
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(0, 1.8, 6.2);
@@ -968,8 +978,8 @@ function animate(){
   requestAnimationFrame(animate);
 }
 
-updateText();
 animate();
+}
 </script>
 </body>
 </html>
