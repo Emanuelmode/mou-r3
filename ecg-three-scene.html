@@ -697,7 +697,7 @@ button{font:inherit}
 a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
 a.back:hover{text-decoration:underline}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
-</style><link rel="stylesheet" href="visores.css">
+</style><link rel="stylesheet" href="visores.css?v=2">
 </head>
 
 <body class="ecg">
@@ -908,6 +908,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce
 
 <script type="module">
 import * as THREE from './visual-3d.js';
+import {rendererFor,windowGraph,ecgGraph,scalpMap,profileGraph} from './lectura-2d.js';
 import { OrbitControls } from './visual-3d.js';
 import { EffectComposer } from './visual-3d.js';
 import { RenderPass } from './visual-3d.js';
@@ -1000,18 +1001,20 @@ scene.fog = new THREE.FogExp2(0x020814, .052);
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 120);
 camera.position.set(.18, .45, 6.35);
 
-const renderer = new THREE.WebGLRenderer({
+const renderer = rendererFor(THREE,{
   canvas,
   antialias: true,
   alpha: true,
   powerPreference: 'high-performance'
 });
+let controls,composer,bloom;
+if(renderer){
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .96;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-const controls = new OrbitControls(camera, renderer.domElement);
+controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, {
   enableDamping: true,
   dampingFactor: .055,
@@ -1023,11 +1026,12 @@ Object.assign(controls, {
 });
 controls.target.set(0, -.30, 0);
 
-const composer = new EffectComposer(renderer);
+composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1,1), .38, .44, .20);
+bloom = new UnrealBloomPass(new THREE.Vector2(1,1), .38, .44, .20);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+}
 
 scene.add(new THREE.HemisphereLight(0xa8f3ff, 0x070b18, .88));
 
@@ -1668,6 +1672,7 @@ function samplePlayback(t){
 }
 
 function setCam(p, t){
+  if(!renderer)return;
   camera.position.set(p.x, p.y, p.z);
   controls.target.set(t.x, t.y, t.z);
   controls.update();
@@ -1712,21 +1717,24 @@ prevWindow?.addEventListener('click', () => {playback(false);setManualWindow(man
 nextWindow?.addEventListener('click', () => {playback(false);setManualWindow(manualPlaybackIndex + 1)});
 runPipelineData?.addEventListener('click', () => buttons.playback.click());
 
-window.addEventListener('resize', resizeRenderer);
-
 loadPlaybackData();
 loadProvenance();
+const drawECG = renderer ? null : ecgGraph(document.getElementById('three-canvas'),i=>{playback(false);setManualWindow(i)});
+if(renderer){
+window.addEventListener('resize',resizeRenderer);
 buildGrid();
 buildParticles();
 buildECG();
 buildObservabilityLayer();
 heartRoot.add(createProceduralHeart());
 resizeRenderer();
+}
 
 const clock = new THREE.Clock();
 
 function updateReadout(t){
   const frame = samplePlayback(t);
+  if(drawECG)drawECG(playbackData,frame);
 
   const epsilonClamped = Math.max(.05, Math.min(.95, frame.epsilon));
   const tauClamped = Math.max(.05, Math.min(.95, frame.tau));
@@ -1743,7 +1751,7 @@ function updateReadout(t){
   claimState.textContent = frame.state || 'technical observation only';
   claimText.textContent = frame.text || 'Lectura exploratoria activa sin diagnóstico.';
 
-  windowLabel.textContent = `window: ${frame.label || frame.t.toFixed(1)}`;
+  windowLabel.textContent = `Ventana · ${frame.label || frame.t.toFixed(1)}`;
   playbar.style.width = `${Math.max(0, Math.min(1, frame.progress || 0)) * 100}%`;
 
   obsObjects.forEach((obj) => {
@@ -1774,6 +1782,7 @@ function animate(){
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
 
+  if(!renderer){updateReadout(t);return;}
   if(spin) heartRoot.rotation.y += .0032;
   heartRoot.rotation.x = Math.sin(t * .45) * .018;
   heartRoot.scale.setScalar(1 + Math.sin(t * 2.7) * .008);

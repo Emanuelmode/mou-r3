@@ -33,7 +33,7 @@
 a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
 a.back:hover{text-decoration:underline}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
-</style><link rel="stylesheet" href="visores.css">
+</style><link rel="stylesheet" href="visores.css?v=2">
 </head>
 <body class="profiles">
 <div id="app"></div>
@@ -58,6 +58,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce
 
 <script type="module">
 import * as THREE from './visual-3d.js';
+import {rendererFor,windowGraph,ecgGraph,scalpMap,profileGraph} from './lectura-2d.js';
 import { OrbitControls } from './visual-3d.js';
 
 
@@ -66,7 +67,9 @@ const assetStatus = document.getElementById('assetStatus');
 const app = document.getElementById('app');
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x030712,0.035);
 const camera = new THREE.PerspectiveCamera(45,app.clientWidth/app.clientHeight,0.01,100); camera.position.set(0,1.2,7.2);
-const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(app.clientWidth,app.clientHeight); renderer.localClippingEnabled=true; renderer.outputColorSpace=THREE.SRGBColorSpace; app.appendChild(renderer.domElement);
+const renderer = rendererFor(THREE,{antialias:true,alpha:true,powerPreference:'high-performance'});
+if(!renderer){profileGraph(app)}else{
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(app.clientWidth,app.clientHeight); renderer.localClippingEnabled=true; renderer.outputColorSpace=THREE.SRGBColorSpace; app.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.055; controls.target.set(0,.35,0); controls.maxDistance=11; controls.minDistance=.35;
 const clock = new THREE.Clock(); let viewMode='exterior';
 scene.add(new THREE.AmbientLight(0x7dd3fc,.38)); const key=new THREE.DirectionalLight(0xffffff,2.25); key.position.set(4,5,5); scene.add(key); const rim=new THREE.PointLight(0x38dfff,25,18); rim.position.set(-3,1.5,3); scene.add(rim); const purple=new THREE.PointLight(0xc084fc,18,12); purple.position.set(3,0,2); scene.add(purple);
@@ -87,6 +90,7 @@ document.getElementById('profileControls').addEventListener('click',e=>{if(e.tar
 createFallback(); setProfile('contrast'); setView('exterior');
 function animate(){const t=clock.getElapsedTime(); const beat=1+Math.sin(t*5.4)*.018; heartGroup.scale.set(beat,beat,beat); heartGroup.rotation.y+=.0012; halos.forEach((h,i)=>{h.rotation.y+=.004;}); pulses.forEach(p=>{const u=(t*p.speed+p.offset)%1; p.mesh.position.copy(p.curve.getPointAt(u)); p.mesh.material.opacity=.35+.65*Math.sin(u*Math.PI);}); if(viewMode==='interior'){const a=t*.28;camera.position.lerp(new THREE.Vector3(Math.sin(a)*.55,.2+Math.sin(t*.8)*.15,.82+Math.cos(a)*.3),.018);controls.target.lerp(new THREE.Vector3(Math.sin(a)*.25,.12+Math.sin(t*.7)*.08,.35+Math.cos(a)*.22),.018);} else if(viewMode==='cutaway'){camera.position.lerp(new THREE.Vector3(2.2,1.05,4.2),.012);controls.target.lerp(new THREE.Vector3(.05,.2,0),.012);} const ms=Math.round(((t*.55)%1)*400);document.getElementById('timeLabel').textContent=ms+' ms';document.getElementById('knob').style.left=(ms/400*100)+'%';controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);} animate();
 addEventListener('resize',()=>{camera.aspect=app.clientWidth/app.clientHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(app.clientWidth,app.clientHeight);});
+}
 </script>
 </body>
 </html>
