@@ -1,15 +1,31 @@
-# MOU Web
+# MOU/R³ · Marco de Observabilidad Útil
 
-Paquete reconstruido para GitHub Pages a partir de los archivos MOU recuperados.
+**La distancia correcta revela la información útil.**
 
-## Archivos
-- `index.html` — portada principal MOU, con hipótesis, CWRU, ECG, EEG, métricas, embedding, controles y trazabilidad.
-- `mou-lab.html` — laboratorio visual autónomo.
-- `ecg-3d-viewer-R3-MOU-fixed.html` — visor ECG/R³.
-- `eeg-three-scene.html` — visor EEG Observability.
+¿Qué cambia cuando miramos la misma señal con otra escala, ventana o distancia de observación? La [portada](index.html) presenta la hipótesis, las métricas, los controles y el alcance de las observaciones.
 
-## Publicación
-Subir el contenido de esta carpeta a la raíz del repositorio de GitHub Pages. No requiere build. Los gráficos usan Plotly desde CDN y los visores 3D usan módulos Three.js desde CDN.
+## Los tres campos explorados
 
-## Nota
-La web conserva lenguaje exploratorio y límites de claim. Los visores ECG/EEG son visualizaciones de investigación, no herramientas diagnósticas.
+| Campo | Qué se puede explorar | Origen de lo que se ve |
+| --- | --- | --- |
+| [CWRU · Rodamientos](cwru-three-scene.html) | Selección de canal y condición, mediana de Ω, valor de k, ventanas y controles disponibles | Resultados procesados de la fase 21 sobre datos del Bearing Data Center de Case Western Reserve University. Son 19 combinaciones con 48 ventanas cada una, 912 en total. El rodamiento y la onda animada son ilustrativos. |
+| [ECG · Corazón](ecg-three-scene.html) | Reproducción de 10 ventanas y [comparación de perfiles](ecg-3d-viewer-R3-MOU-fixed.html) | Secuencia sintética y modelos esquemáticos. Los valores de la demo no corresponden a los registros 100 y 214 de MIT-BIH. |
+| [EEG · Cerebro](eeg-three-scene.html) | Ritmos, transitorios y artefactos | Cuatro escenarios simulados. Las intensidades de los electrodos son ilustrativas. |
+
+El [laboratorio](mou-lab.html) permite variar los parámetros de una señal sintética y comparar la señal de origen con la observada. Los gráficos de la portada también son didácticos.
+
+## Alcance y trazabilidad
+
+Los resultados de CWRU son exploratorios. Las ventanas de una misma combinación no constituyen ensayos independientes. La web reproduce valores ya procesados. No ejecuta la extracción desde señales crudas ni demuestra validez clínica o capacidad de diagnóstico de fallas.
+
+- [Resultados CWRU por ventana](cwru_observability_data.js)
+- [Secuencia sintética de ECG](r3-playback-data.json)
+- [Procedencia y límites de los indicadores de ECG](r3-provenance.json)
+
+## Ejecución local
+
+Con Python 3, desde la raíz del repositorio, ejecutá `python -m http.server 8000 --bind 127.0.0.1` y abrí [la portada](http://127.0.0.1:8000/). Los visores 3D requieren WebGL 2. El sitio es estático y trae sus dependencias locales, incluida [Three.js y su licencia MIT](LICENSE-three.txt). No requiere compilación.
+
+El flujo de publicación de GitHub Pages se encuentra en [pages.yml](https://github.com/Emanuelmode/mou-r3/blob/main/.github/workflows/pages.yml) en la rama `main`.
+
+Sergio Emanuel Duarte Belén · MOU/R³

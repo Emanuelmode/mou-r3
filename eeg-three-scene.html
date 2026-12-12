@@ -5,14 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MOU/R³ · EEG Observability · Exploratory View</title>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
-  }
-}
-</script>
+
 
 <style>
 :root{
@@ -28,8 +21,11 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{
-  width:100%;height:100vh;
-  overflow:hidden;
+  width:100%;
+  min-height:100%;
+  height:auto;
+  overflow-x:hidden;
+  overflow-y:auto;
   background:var(--bg);
   color:var(--ink);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -40,8 +36,9 @@ button{font:inherit;cursor:pointer}
 .page{
   display:grid;
   width:100vw;
-  height:100vh;
-  grid-template-rows:72px 1fr;
+  min-height:100vh;
+  height:auto;
+  grid-template-rows:72px minmax(calc(100vh - 72px), auto);
   grid-template-columns:1fr var(--rail);
 }
 
@@ -80,6 +77,7 @@ button{font:inherit;cursor:pointer}
 .sceneWrap{
   grid-column:1;grid-row:2;
   position:relative;
+  min-height:calc(100vh - 72px);
   overflow:hidden;
   background:radial-gradient(circle at 48% 42%,#07203a 0,#020814 56%,#00040c 100%);
 }
@@ -125,10 +123,10 @@ button{font:inherit;cursor:pointer}
 /* ── SIDE RAIL (right) ── */
 .sideRail{
   grid-column:2;grid-row:2;
-  height:100%;
-  overflow-y:auto;
-  overflow-x:hidden;
-  padding:14px 14px 18px;
+  min-height:calc(100vh - 72px);
+  height:auto;
+  overflow:visible;
+  padding:14px 14px 28px;
   border-left:1px solid rgba(125,211,252,.16);
   background:linear-gradient(180deg,rgba(3,10,24,.97),rgba(4,16,34,.94));
   display:flex;
@@ -297,33 +295,41 @@ button{font:inherit;cursor:pointer}
 @media(max-width:680px){
   .page{
     grid-template-columns:1fr;
-    grid-template-rows:60px 1fr var(--rail);
-    height:auto;min-height:100vh;
+    grid-template-rows:60px minmax(520px, auto) auto;
+    height:auto;
+    min-height:100vh;
   }
   .topHeader{grid-column:1;grid-row:1}
   .sceneWrap{grid-column:1;grid-row:2}
   .sideRail{
     grid-column:1;grid-row:3;
     border-left:none;border-top:1px solid rgba(125,211,252,.16);
+    min-height:auto;
     height:auto;
+    overflow:visible;
   }
   .subtitle{display:none}
   :root{--rail:480px}
 }
 </style>
+<style>
+a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
+a.back:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
+</style><link rel="stylesheet" href="visores.css">
 </head>
 
-<body>
+<body class="eeg">
 <div class="page">
 
   <!-- HEADER -->
   <header class="topHeader">
     <div>
-      <p class="kicker">MOU/R³ · EEG Observability</p>
+      <p class="kicker"><a class="back" href="index.html#eeg-observability">← MOU/R³</a> · EEG Observability</p>
       <h1 class="title">Lectura multicanal de <span>observabilidad cerebral</span></h1>
     </div>
     <p class="subtitle">
-      Vista exploratoria: bandas, sincronía espacial, ventanas, artefactos y compuerta de claim.
+      Escenarios sintéticos de bandas, sincronía y artefactos.
       <strong>No diagnostica</strong> ni reemplaza lectura clínica experta.
     </p>
   </header>
@@ -334,7 +340,7 @@ button{font:inherit;cursor:pointer}
     <div class="vignette"></div>
     <div class="scanline"></div>
     <div class="sceneStatus" id="sceneStatus">Estado: alfa posterior estable · zona de lectura útil</div>
-    <div class="sceneWarning">Investigación visual · no diagnóstico clínico</div>
+    <div class="sceneWarning">Simulación EEG · sin uso diagnóstico</div>
     <div class="noWebgl" id="noWebgl">
       <div>
         <h2>No se pudo iniciar WebGL</h2>
@@ -347,7 +353,7 @@ button{font:inherit;cursor:pointer}
   <aside class="sideRail" aria-label="Panel técnico EEG">
 
     <div class="railHeader">
-      <p class="eyebrow">Exploratory claim gate</p>
+      <p class="eyebrow">Escenarios sintéticos</p>
       <h2>EEG bajo MOU/R³</h2>
       <p>¿Cuándo una señal multicanal deja de ser ruido y muestra estructura interpretable bajo escala, ventana y controles?</p>
     </div>
@@ -429,15 +435,15 @@ button{font:inherit;cursor:pointer}
       <p>EEG de cuero cabelludo tiene gran resolución temporal, pero baja especificidad espacial. Contaminación por parpadeos, músculos, movimiento o mala impedancia.</p>
       <p><strong>No diagnostica epilepsia, sueño, lesión, conciencia ni emoción.</strong> Solo muestra cómo MOU/R³ ordenaría una lectura exploratoria.</p>
       <div class="warn">Para uso real: dataset etiquetado, protocolo reproducible, comparación contra métodos establecidos, revisión clínica y validación externa.</div>
-      <a class="footLink" href="index.html">← Volver a MOU</a>
+      <a class="footLink" href="index.html#eeg-observability">← Volver a MOU</a>
     </section>
 
   </aside>
 </div>
 
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from './visual-3d.js';
+import { OrbitControls } from './visual-3d.js';
 
 const canvas = document.getElementById('three-canvas');
 const noWebgl = document.getElementById('noWebgl');
@@ -853,6 +859,7 @@ function resize(){
   const rect=canvas.parentElement.getBoundingClientRect();
   renderer.setSize(rect.width,rect.height,false);
   camera.aspect=rect.width/Math.max(1,rect.height);
+  camera.fov=Math.max(39,Math.min(66,31/camera.aspect));
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);

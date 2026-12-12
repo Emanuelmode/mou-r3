@@ -1,0 +1,92 @@
+[
+  {
+    "t": 0,
+    "epsilon": 0.54,
+    "tau": 0.34,
+    "omega": 0.61,
+    "state": "Observación técnica",
+    "text": "Lectura exploratoria inicial: R³ observa estructura útil, todavía sin claim externo.",
+    "label": "Referencia"
+  },
+  {
+    "t": 1,
+    "epsilon": 0.59,
+    "tau": 0.38,
+    "omega": 0.68,
+    "state": "Observación técnica",
+    "text": "La señal conserva legibilidad; MOU mantiene la lectura como observación técnica.",
+    "label": "Base estable"
+  },
+  {
+    "t": 2,
+    "epsilon": 0.65,
+    "tau": 0.42,
+    "omega": 0.74,
+    "state": "Lectura estable en la simulación",
+    "text": "La distancia observacional mejora y R³ muestra co-estabilización visual moderada.",
+    "label": "Coestabilización"
+  },
+  {
+    "t": 3,
+    "epsilon": 0.7,
+    "tau": 0.46,
+    "omega": 0.8,
+    "state": "Lectura estable en la simulación",
+    "text": "La lectura combina trayectoria, contraste y estabilidad relativa sin afirmar diagnóstico.",
+    "label": "Coherencia alta"
+  },
+  {
+    "t": 4,
+    "epsilon": 0.62,
+    "tau": 0.57,
+    "omega": 0.65,
+    "state": "Contraste ilustrativo",
+    "text": "Aumenta el eco temporal: R³ detecta contraste, pero el claim gate bloquea extrapolación externa.",
+    "label": "Contraste temporal"
+  },
+  {
+    "t": 5,
+    "epsilon": 0.47,
+    "tau": 0.61,
+    "omega": 0.58,
+    "state": "Recalibración de la escala",
+    "text": "La distancia observacional cae: conviene recalibrar ε antes de interpretar más fuerte.",
+    "label": "Descenso de ε"
+  },
+  {
+    "t": 6,
+    "epsilon": 0.52,
+    "tau": 0.52,
+    "omega": 0.62,
+    "state": "Observación técnica",
+    "text": "La lectura vuelve a zona prudente: útil como observación, no como evidencia externa.",
+    "label": "Recuperación"
+  },
+  {
+    "t": 7,
+    "epsilon": 0.67,
+    "tau": 0.44,
+    "omega": 0.77,
+    "state": "Lectura estable en la simulación",
+    "text": "R³ recupera co-estabilización visual: la señal vuelve a ser legible bajo MOU.",
+    "label": "Nueva estabilidad"
+  },
+  {
+    "t": 8,
+    "epsilon": 0.72,
+    "tau": 0.4,
+    "omega": 0.82,
+    "state": "Control nulo pendiente",
+    "text": "Candidato visual fuerte dentro de la demo: requiere datos reales, controles, auditoría externa y comparación contra surrogates.",
+    "label": "Requiere control"
+  },
+  {
+    "t": 9,
+    "epsilon": 0.6,
+    "tau": 0.48,
+    "omega": 0.7,
+    "state": "Observación técnica",
+    "text": "El claim gate vuelve a observación técnica: lectura útil, prudente y trazable.",
+    "label": "Límite de evidencia"
+  }
+]

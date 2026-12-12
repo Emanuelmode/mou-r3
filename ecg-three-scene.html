@@ -1,0 +1,1814 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MOU/R³ · ECG Observability · Reproducción sintética</title>
+
+
+
+<style>
+:root{
+  --bg:#020814;
+  --cyan:#38dfff;
+  --violet:#c084fc;
+  --amber:#f59e0b;
+  --ink:#eaf6ff;
+  --muted:#a9bbcb;
+  --edge:rgba(125,211,252,.34);
+  --rail:370px;
+  --header:132px;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button{font:inherit}
+
+.page{
+  width:100vw;
+  height:100vh;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) var(--rail);
+  overflow:hidden;
+  background:#020814;
+}
+
+/* LEFT AREA: header is in normal layout, canvas is below it. No overlay over heart. */
+.visualCol{
+  min-width:0;
+  height:100vh;
+  display:grid;
+  grid-template-rows:var(--header) minmax(0,1fr);
+  overflow:hidden;
+  background:#020814;
+}
+
+.topHeader{
+  position:relative;
+  z-index:5;
+  padding:18px 20px 12px;
+  border-bottom:1px solid rgba(125,211,252,.20);
+  background:
+    radial-gradient(circle at 14% 0%,rgba(56,223,255,.18),transparent 36%),
+    linear-gradient(135deg,rgba(2,8,20,.98),rgba(4,18,38,.88));
+  box-shadow:0 18px 60px rgba(0,0,0,.26);
+}
+.headerBox{
+  height:100%;
+  display:grid;
+  grid-template-columns:minmax(360px,.78fr) minmax(260px,1fr);
+  gap:22px;
+  align-items:center;
+}
+.kicker{
+  margin:0;
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+.title{
+  margin:4px 0 0;
+  font-size:clamp(30px,4.2vw,50px);
+  line-height:.95;
+  letter-spacing:-.045em;
+  white-space:nowrap;
+}
+.subtitle{
+  margin:0;
+  justify-self:end;
+  max-width:610px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.45;
+}
+.subtitle strong{color:#fef3c7}
+
+.sceneWrap{
+  position:relative;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  background:radial-gradient(circle at 48% 38%,#07203a 0,#020814 52%,#00040c 100%);
+}
+#three-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  z-index:1;
+}
+.vignette{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:radial-gradient(circle at center,transparent 0 51%,rgba(0,4,12,.24) 76%,rgba(0,0,0,.64) 100%);
+}
+.scanline{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  opacity:.052;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 4px);
+  mix-blend-mode:screen;
+}
+
+.sceneStatus,.sceneWarning{
+  position:absolute;
+  bottom:18px;
+  z-index:8;
+  padding:10px 12px;
+  border-radius:16px;
+  backdrop-filter:blur(12px);
+}
+.sceneStatus{
+  left:18px;
+  background:rgba(2,8,20,.68);
+  border:1px solid rgba(56,223,255,.28);
+  color:#d7f8ff;
+  font-size:12px;
+  font-weight:850;
+  letter-spacing:.04em;
+}
+.sceneWarning{
+  right:18px;
+  color:#fde68a;
+  background:rgba(2,8,20,.64);
+  border:1px solid rgba(245,158,11,.28);
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+.dock{
+  position:absolute;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  z-index:9;
+  display:flex;
+  gap:10px;
+  max-width:calc(100% - 300px);
+  overflow-x:auto;
+  padding:9px;
+  border-radius:20px;
+  background:rgba(2,8,20,.72);
+  border:1px solid var(--edge);
+  box-shadow:0 18px 60px rgba(0,0,0,.38);
+  backdrop-filter:blur(14px);
+}
+.btn{
+  cursor:pointer;
+  border:1px solid rgba(125,211,252,.38);
+  border-radius:14px;
+  padding:10px 13px;
+  background:linear-gradient(180deg,rgba(8,47,73,.88),rgba(3,18,35,.86));
+  color:#ecfbff;
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+.btn:hover,.btn.active{
+  transform:translateY(-1px);
+  border-color:rgba(56,223,255,.75);
+  background:linear-gradient(135deg,rgba(56,223,255,.32),rgba(192,132,252,.28));
+}
+
+/* RIGHT RAIL: independent column, never overlays the canvas. */
+.sideRail{
+  height:100vh;
+  overflow-y:auto;
+  padding:18px 16px;
+  border-left:1px solid rgba(125,211,252,.22);
+  background:
+    radial-gradient(circle at 65% 0%,rgba(56,223,255,.13),transparent 32%),
+    linear-gradient(180deg,rgba(2,8,20,.98),rgba(4,18,36,.94));
+  box-shadow:-20px 0 80px rgba(0,0,0,.40);
+}
+.railHeader{
+  margin-bottom:14px;
+  padding:14px;
+  border-radius:20px;
+  border:1px solid rgba(125,211,252,.25);
+  background:rgba(2,8,20,.40);
+}
+.railHeader .eyebrow{
+  margin:0;
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.railHeader h2{
+  margin:7px 0 6px;
+  color:#ecfbff;
+  font-size:22px;
+  line-height:1;
+  letter-spacing:-.03em;
+}
+.railHeader p{
+  margin:0;
+  color:#a9bbcb;
+  font-size:12px;
+  line-height:1.42;
+}
+
+.tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr 1fr;
+  gap:7px;
+  margin-bottom:12px;
+}
+.tab{
+  cursor:pointer;
+  border:1px solid rgba(125,211,252,.24);
+  border-radius:13px;
+  padding:9px 7px;
+  background:rgba(8,47,73,.35);
+  color:#dff8ff;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+.tab.active{
+  border-color:rgba(56,223,255,.72);
+  background:linear-gradient(135deg,rgba(56,223,255,.28),rgba(192,132,252,.22));
+}
+
+.railPanel{
+  display:none;
+  border:1px solid rgba(125,211,252,.26);
+  border-radius:20px;
+  background:linear-gradient(180deg,rgba(2,8,20,.72),rgba(5,18,36,.56));
+  box-shadow:0 18px 60px rgba(0,0,0,.24);
+  backdrop-filter:blur(12px);
+  padding:14px;
+}
+.railPanel.active{display:block}
+.railPanel h3{
+  margin:0 0 11px;
+  color:#9ef1ff;
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.railPanel p{
+  margin:0 0 10px;
+  color:#c4d3e4;
+  font-size:12px;
+  line-height:1.45;
+}
+.railPanel strong,.lens b{color:#fef3c7}
+
+.playback{
+  margin-bottom:13px;
+  padding:10px;
+  border-radius:16px;
+  background:rgba(2,8,20,.36);
+  border:1px solid rgba(125,211,252,.18);
+}
+.playback-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:7px;
+  color:#c4d3e4;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.playbar,.meter{
+  position:relative;
+  overflow:hidden;
+  border-radius:999px;
+  background:rgba(15,45,70,.70);
+  border:1px solid rgba(125,211,252,.18);
+}
+.playbar{height:6px}
+.meter{height:7px}
+.playbar i,.meter i{
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,rgba(56,223,255,.82),rgba(192,132,252,.74),rgba(245,158,11,.70));
+  box-shadow:0 0 18px rgba(56,223,255,.22);
+}
+.metric{margin:9px 0 11px}
+.metric-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:6px;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.metric-head span:first-child{color:#d8f7ff}
+.metric-head span:last-child{color:#fde68a}
+
+.pipelineAction{
+  width:100%;
+  margin:0 0 12px;
+  cursor:pointer;
+  border:1px solid rgba(245,158,11,.48);
+  border-radius:16px;
+  padding:12px 13px;
+  background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(56,223,255,.18));
+  color:#fff7cc;
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  box-shadow:0 14px 38px rgba(0,0,0,.28),0 0 22px rgba(245,158,11,.10);
+}
+.pipelineAction:hover{
+  border-color:rgba(245,158,11,.80);
+  transform:translateY(-1px);
+}
+.manualWindowControl{
+  margin:0 0 13px;
+  padding:10px;
+  border-radius:16px;
+  background:rgba(2,8,20,.36);
+  border:1px solid rgba(125,211,252,.18);
+}
+.manualWindowControl label{
+  display:block;
+  margin:0 0 7px;
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.manualWindowRow{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:7px;
+  align-items:center;
+}
+.windowStep{
+  cursor:pointer;
+  border:1px solid rgba(125,211,252,.32);
+  border-radius:12px;
+  padding:9px 10px;
+  background:rgba(8,47,73,.72);
+  color:#ecfbff;
+  font-size:12px;
+  font-weight:950;
+}
+#windowSelect{
+  min-width:0;
+  width:100%;
+  border:1px solid rgba(125,211,252,.32);
+  border-radius:12px;
+  padding:9px 10px;
+  background:rgba(2,8,20,.84);
+  color:#ecfbff;
+  font-size:11px;
+  font-weight:850;
+}
+.manualHint{
+  margin-top:7px;
+  color:#9fb3c8;
+  font-size:10px;
+  line-height:1.35;
+}
+
+.pipelineAction.active{
+  border-color:rgba(56,223,255,.84);
+  background:linear-gradient(135deg,rgba(56,223,255,.30),rgba(245,158,11,.24));
+  color:#ecfbff;
+}
+
+.statebox{
+  margin-top:10px;
+  padding:10px;
+  border-radius:16px;
+  background:rgba(8,47,73,.26);
+  border:1px solid rgba(125,211,252,.22);
+}
+.statebox b{
+  display:block;
+  margin-bottom:4px;
+  color:#fef3c7;
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.statebox span{
+  color:#c4d3e4;
+  font-size:11px;
+  line-height:1.42;
+}
+.legend{
+  margin-top:10px;
+  display:grid;
+  gap:6px;
+  color:#b9c7d6;
+  font-size:10px;
+}
+.legend div{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  box-shadow:0 0 12px currentColor;
+}
+.dot.cyan{color:#38dfff;background:#38dfff}
+.dot.violet{color:#c084fc;background:#c084fc}
+.dot.amber{color:#f59e0b;background:#f59e0b}
+
+.lenses{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:9px;
+  margin-top:10px;
+}
+.lens{
+  min-height:62px;
+  border:1px solid rgba(125,211,252,.20);
+  border-radius:16px;
+  padding:11px;
+  background:rgba(8,47,73,.24);
+  color:#b9c7d6;
+  font-size:11px;
+  line-height:1.36;
+}
+.lens b{
+  display:block;
+  margin-bottom:5px;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+}
+
+.tracegrid{
+  display:grid;
+  gap:8px;
+}
+.traceitem{
+  display:grid;
+  grid-template-columns:92px 1fr;
+  gap:8px;
+  padding:8px 9px;
+  border-radius:14px;
+  background:rgba(2,8,20,.34);
+  border:1px solid rgba(125,211,252,.14);
+  color:#c4d3e4;
+  font-size:11px;
+  line-height:1.35;
+}
+.traceitem b{
+  color:#9ef1ff;
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.tracewarn{
+  margin-top:10px;
+  padding:10px;
+  border-radius:15px;
+  background:rgba(120,53,15,.22);
+  border:1px solid rgba(245,158,11,.24);
+  color:#fde68a;
+  font-size:11px;
+  line-height:1.42;
+}
+.tracewarn strong{color:#fff7cc}
+
+@media(max-width:1140px){
+  :root{--rail:340px;--header:150px}
+  .headerBox{
+    grid-template-columns:1fr;
+    gap:4px;
+  }
+  .subtitle{
+    justify-self:start;
+    max-width:100%;
+  }
+}
+@media(max-width:860px){
+  html,body{overflow-y:auto}
+  .page{
+    display:block;
+    height:auto;
+    min-height:100vh;
+    overflow:visible;
+  }
+  .visualCol{
+    height:100vh;
+    grid-template-rows:164px minmax(0,1fr);
+  }
+  .topHeader{
+    padding:14px 12px 10px;
+  }
+  .title{
+    white-space:normal;
+    font-size:clamp(26px,8vw,38px);
+  }
+  .subtitle{
+    font-size:11px;
+  }
+  .sideRail{
+    height:auto;
+    min-height:560px;
+    border-left:none;
+    border-top:1px solid rgba(125,211,252,.22);
+  }
+  .sceneStatus,.sceneWarning{display:none}
+  .dock{
+    left:12px;
+    right:12px;
+    bottom:12px;
+    transform:none;
+    max-width:none;
+  }
+}
+
+.lowerReading{
+  width:min(1180px,calc(100vw - 34px));
+  margin:22px auto 42px;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+}
+.lowerHero{
+  border:1px solid rgba(125,211,252,.18);
+  background:linear-gradient(180deg,rgba(8,47,73,.32),rgba(2,8,20,.48));
+  border-radius:24px;
+  padding:22px 22px 18px;
+  box-shadow:0 18px 60px rgba(0,0,0,.24);
+}
+.lowerKicker{
+  color:#8eefff;
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.lowerHero h2{
+  margin:0 0 8px;
+  font-size:24px;
+  letter-spacing:-.03em;
+}
+.lowerHero p{
+  margin:0;
+  max-width:920px;
+  color:#cbd5e1;
+  line-height:1.62;
+  font-size:14px;
+}
+.readingGrid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+.readingCard{
+  border:1px solid rgba(125,211,252,.16);
+  background:rgba(2,8,20,.58);
+  border-radius:22px;
+  padding:17px;
+  min-height:190px;
+}
+.readingCard h3{
+  margin:0 0 10px;
+  color:#ecfbff;
+  font-size:15px;
+  letter-spacing:-.01em;
+}
+.readingCard p{
+  margin:0 0 10px;
+  color:#cbd5e1;
+  line-height:1.55;
+  font-size:13px;
+}
+.readingCard ul{
+  margin:0;
+  padding-left:17px;
+  color:#cbd5e1;
+  line-height:1.55;
+  font-size:13px;
+}
+.statusPills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+.statusPill{
+  border:1px solid rgba(125,211,252,.24);
+  background:rgba(8,47,73,.50);
+  color:#dff8ff;
+  border-radius:999px;
+  padding:7px 10px;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.statusPill.warn{
+  border-color:rgba(245,158,11,.42);
+  background:rgba(120,53,15,.34);
+  color:#fff7cc;
+}
+@media(max-width:980px){
+  .readingGrid{grid-template-columns:1fr;}
+  .lowerReading{width:min(100% - 20px,1180px);}
+}
+
+
+/* PHASE 16P — dock arriba del corazón; sin encimado inferior */
+.visualCol{
+  grid-template-rows:auto auto minmax(520px,1fr) !important;
+  gap:12px !important;
+}
+.dock{
+  position:relative !important;
+  left:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  transform:none !important;
+  z-index:5 !important;
+  display:flex !important;
+  gap:10px !important;
+  width:max-content !important;
+  max-width:calc(100% - 24px) !important;
+  margin:0 auto !important;
+  overflow-x:auto !important;
+}
+.sceneWrap{
+  min-height:520px !important;
+}
+.lowerReading{
+  margin:28px auto 54px !important;
+  padding-top:22px !important;
+}
+@media(max-width:980px){
+  .visualCol{
+    grid-template-rows:auto auto minmax(540px,auto) !important;
+  }
+  .dock{
+    width:auto !important;
+    margin:0 12px !important;
+    max-width:calc(100% - 24px) !important;
+  }
+  .sceneWrap{
+    min-height:540px !important;
+  }
+  .lowerReading{
+    margin:28px auto 48px !important;
+    padding-top:18px !important;
+  }
+}
+
+</style>
+<style>
+a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
+a.back:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
+</style><link rel="stylesheet" href="visores.css">
+</head>
+
+<body class="ecg">
+<main class="page">
+  <section class="visualCol" aria-label="ECG observability 3D scene">
+    <header class="topHeader">
+      <div class="headerBox">
+        <div>
+          <p class="kicker"><a class="back" href="index.html#ecg-observability">← MOU/R³</a> · <a class="back" href="ecg-3d-viewer-R3-MOU-fixed.html">Perfiles 3D</a></p>
+          <h1 class="title">ECG Observability</h1>
+        </div>
+        
+      </div>
+    </header>
+
+    <nav class="dock" aria-label="Controles de escena">
+        <button class="btn" id="viewHero" type="button">Frontal</button>
+        <button class="btn" id="viewClose" type="button">Macro</button>
+        <button class="btn" id="viewTop" type="button">Superior</button>
+        <button class="btn active" id="autoRotate" type="button">Rotar ON</button>
+        <button class="btn active" id="toggleECG" type="button">R³ ON</button>
+        <button class="btn" id="togglePlayback" type="button">Playback OFF</button>
+      </nav>
+
+    <section class="sceneWrap">
+      <canvas id="three-canvas"></canvas>
+      <div class="vignette"></div>
+      <div class="scanline"></div>
+
+      <div class="sceneStatus" id="status">ECG · cargando playback...</div>
+      <div class="sceneWarning">Modelo ilustrativo · sin uso diagnóstico</div>
+</section>
+  </section>
+
+  <aside class="sideRail" aria-label="R3 data rail">
+    <header class="railHeader">
+      <p class="eyebrow">Ventanas sintéticas</p>
+      <h2>Lectura R³</h2>
+      
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tabReading" type="button">Datos R³</button>
+      <button class="tab" id="tabPipeline" type="button">Pipeline</button>
+      <button class="tab" id="tabOverview" type="button">Resumen</button>
+      <button class="tab" id="tabTrace" type="button">Trazabilidad</button>
+    </div>
+
+    <section class="railPanel active" id="panelReading">
+      <h3>Reproducción de ejemplo</h3>
+
+      <button class="pipelineAction" id="runPipelineData" type="button">Reproducir ventanas sintéticas</button>
+
+      <div class="manualWindowControl">
+        <label for="windowSelect">Seleccionar ventana de lectura</label>
+        <div class="manualWindowRow">
+          <button class="windowStep" id="prevWindow" type="button">‹</button>
+          <select id="windowSelect" aria-label="Seleccionar ventana R³"></select>
+          <button class="windowStep" id="nextWindow" type="button">›</button>
+        </div>
+        <div class="manualHint">Modo manual: las tarjetas quedan quietas para lectura. Playback ON activa avance automático.</div>
+      </div>
+
+      <div class="playback">
+        <div class="playback-row">
+          <span id="windowLabel">window: loading</span>
+          <span id="playbackMode">json playback</span>
+        </div>
+        <div class="playbar"><i id="playbar"></i></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-head">
+          <span>ε · distancia observacional</span>
+          <span id="epsilonVal">0.62</span>
+        </div>
+        <div class="meter"><i id="epsilonMeter"></i></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-head">
+          <span>τ · eco temporal</span>
+          <span id="tauVal">0.38</span>
+        </div>
+        <div class="meter"><i id="tauMeter"></i></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-head">
+          <span>Ω/R³ · co-estabilización</span>
+          <span id="omegaVal">0.74</span>
+        </div>
+        <div class="meter"><i id="omegaMeter"></i></div>
+      </div>
+
+      <div class="statebox">
+        <b id="claimState">technical observation only</b>
+        <span id="claimText">Lectura exploratoria activa: R³ observa contraste y estabilidad relativa sin emitir diagnóstico.</span>
+      </div>
+
+      <div class="legend">
+        <div><i class="dot cyan"></i>Cyan: señal observada / lectura principal.</div>
+        <div><i class="dot violet"></i>Violeta: sensibilidad / complejidad.</div>
+        <div><i class="dot amber"></i>Ámbar: contraste / alerta interpretativa.</div>
+      </div>
+    </section>
+
+    <section class="railPanel" id="panelPipeline">
+      <h3>Replay del pipeline</h3>
+
+      <div class="tracegrid">
+        <div class="traceitem"><b>Modo</b><span id="pipelineMode">DEMOSTRACIÓN SINTÉTICA</span></div>
+        <div class="traceitem"><b>Datos</b><span id="pipelineDatos">Ventanas sintéticas de demostración</span></div>
+        <div class="traceitem"><b>Ventana</b><span id="pipelineWindow">Valores normalizados e interpolados</span></div>
+        <div class="traceitem"><b>Métricas</b><span id="pipelineMetrics">ε · τ · Ω/R³ (ilustrativos)</span></div>
+        <div class="traceitem"><b>Compuerta</b><span id="pipelineCompuerta">observación_técnica_solamente · no validado externamente</span></div>
+      </div>
+
+      <div class="tracewarn">
+        <strong>Replay experimental del pipeline:</strong> esta secuencia se creó para explicar el método. Los números y la geometría son ilustrativos.
+        Muestra cómo el sistema leería ventanas de señal y devolvería ε, τ, Ω/R³ y métricas auxiliares. No constituye diagnóstico, validación clínica ni afirmación externa.
+      </div>
+    </section>
+
+    <section class="railPanel" id="panelOverview">
+      <h3>Leer R³ + MOU</h3>
+      <p><strong>R³</strong> observa co-estabilización, contraste dinámico y distancia observacional sobre señales, trayectorias y relaciones de lectura.</p>
+      <p><strong>MOU</strong> organiza las métricas como lentes interpretativos: sin voto mayoritario, sin diagnóstico y sin forzar consenso numérico.</p>
+
+      <div class="lenses">
+        <div class="lens"><b>Co-estabilización</b>Estructura, sensibilidad y complejidad leídas juntas.</div>
+        <div class="lens"><b>Contraste</b>Variación útil frente a ruido o redundancia.</div>
+        <div class="lens"><b>Distancia</b>Escala de observación calibrable.</div>
+        <div class="lens"><b>Claim gate</b>Visualización exploratoria, no clínica.</div>
+      </div>
+    </section>
+
+    <section class="railPanel" id="panelTrace">
+      <h3>Trazabilidad</h3>
+      <div class="tracegrid">
+        <div class="traceitem"><b>Modo</b><span id="traceMode">conceptual demo</span></div>
+        <div class="traceitem"><b>Datos</b><span id="traceDatos">demo_synthetic_r3_playback</span></div>
+        <div class="traceitem"><b>Claim</b><span id="traceClaim">observación_técnica_solamente</span></div>
+        <div class="traceitem"><b>Control nulo</b><span id="traceNull">surrogate audit required</span></div>
+        <div class="traceitem"><b>Diagnóstico</b><span id="traceDiagnostic">not clinical / no diagnóstico</span></div>
+      </div>
+      <div class="tracewarn">
+        <strong>Estado honesto:</strong> esta vista usa datos sintéticos. No reproduce mediciones de pacientes.
+        Todavía no constituye validación externa, diagnóstico clínico ni claim científico cerrado.
+      </div>
+    </section>
+  </aside>
+</main>
+
+<section class="lowerReading" aria-label="Functional ECG reading layer">
+  <div class="lowerHero">
+    <div class="lowerKicker">Capa de lectura funcional</div>
+    <h2>Observabilidad ECG · territorio funcional ventricular</h2>
+    <p>
+      Esta sección define el alcance interpretativo de la visualización. MOU/R³ no afirma localizar vasos coronarios ni diagnosticar anatomía vascular.
+      Representa una capa de lectura funcional sobre la dinámica ECG: trabajo ventricular, estabilidad de señal, distancia observacional y co-estabilización entre ventanas.
+    </p>
+  </div>
+
+  <div class="readingGrid">
+    <article class="readingCard">
+      <h3>Zona funcional observada</h3>
+      <p>
+        Para ilustrar la lectura, la escena destaca la región ventricular izquierda apical–inferolateral.
+        Su posición está elegida a mano y no se infiere de ningún registro.
+      </p>
+      <ul>
+        <li>Territorio funcional ventricular izquierdo.</li>
+        <li>Énfasis visual apical–inferolateral.</li>
+        <li>Útil para lectura de ritmo ventricular, QRS/repolarización y estabilidad.</li>
+      </ul>
+    </article>
+
+    <article class="readingCard">
+      <h3>Qué puede y qué no puede mostrar el ECG</h3>
+      <p>
+        El ECG no muestra arterias coronarias directamente. Registra actividad eléctrica. Por eso, toda interpretación vascular es indirecta,
+        funcional y provisional.
+      </p>
+      <ul>
+        <li>Puede apoyar el análisis de ritmo y morfología.</li>
+        <li>Puede mostrar inestabilidad eléctrica o patrones de transición.</li>
+        <li>No reemplaza angiografía, ecocardiografía ni diagnóstico clínico.</li>
+      </ul>
+    </article>
+
+    <article class="readingCard">
+      <h3>Estado del replay del pipeline MOU/R³</h3>
+      <p>
+        La secuencia muestra cómo se organizan las ventanas, ε, τ y Ω/R³ en una simulación.
+        Es una capa de visualización de investigación, no un motor clínico validado.
+      </p>
+      <div class="statusPills">
+        <span class="statusPill">observación_técnica_solamente</span>
+        <span class="statusPill warn">no diagnóstico</span>
+        <span class="statusPill warn">no validado externamente</span>
+        <span class="statusPill">replay exploratorio</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+
+<script type="module">
+import * as THREE from './visual-3d.js';
+import { OrbitControls } from './visual-3d.js';
+import { EffectComposer } from './visual-3d.js';
+import { RenderPass } from './visual-3d.js';
+import { UnrealBloomPass } from './visual-3d.js';
+import { OutputPass } from './visual-3d.js';
+
+const canvas = document.getElementById('three-canvas');
+const sceneWrap = document.querySelector('.sceneWrap');
+const statusEl = document.getElementById('status');
+
+const epsilonVal = document.getElementById('epsilonVal');
+const tauVal = document.getElementById('tauVal');
+const omegaVal = document.getElementById('omegaVal');
+const epsilonMeter = document.getElementById('epsilonMeter');
+const tauMeter = document.getElementById('tauMeter');
+const omegaMeter = document.getElementById('omegaMeter');
+const claimState = document.getElementById('claimState');
+const claimText = document.getElementById('claimText');
+const windowLabel = document.getElementById('windowLabel');
+const playbackMode = document.getElementById('playbackMode');
+const playbar = document.getElementById('playbar');
+
+const traceMode = document.getElementById('traceMode');
+const traceDatos = document.getElementById('traceDatos');
+const traceClaim = document.getElementById('traceClaim');
+const traceNull = document.getElementById('traceNull');
+const traceDiagnostic = document.getElementById('traceDiagnostic');
+const runPipelineData = document.getElementById('runPipelineData');
+const windowSelect = document.getElementById('windowSelect');
+const prevWindow = document.getElementById('prevWindow');
+const nextWindow = document.getElementById('nextWindow');
+
+const buttons = {
+  hero: document.getElementById('viewHero'),
+  close: document.getElementById('viewClose'),
+  top: document.getElementById('viewTop'),
+  rotate: document.getElementById('autoRotate'),
+  ecg: document.getElementById('toggleECG'),
+  playback: document.getElementById('togglePlayback')
+};
+
+const tabs = {
+  reading: document.getElementById('tabReading'),
+  pipeline: document.getElementById('tabPipeline'),
+  overview: document.getElementById('tabOverview'),
+  trace: document.getElementById('tabTrace')
+};
+
+const panels = {
+  reading: document.getElementById('panelReading'),
+  pipeline: document.getElementById('panelPipeline'),
+  overview: document.getElementById('panelOverview'),
+  trace: document.getElementById('panelTrace')
+};
+
+function setRailTab(name){
+  Object.values(tabs).forEach(btn => btn.classList.remove('active'));
+  Object.values(panels).forEach(panel => panel.classList.remove('active'));
+  tabs[name].classList.add('active');
+  panels[name].classList.add('active');
+}
+
+tabs.reading.onclick = () => {
+  playbackMode.textContent = playbackSource || 'SIMULACIÓN';
+  setRailTab('reading');
+};
+tabs.pipeline.onclick = () => setRailTab('pipeline');
+tabs.overview.onclick = () => setRailTab('overview');
+tabs.trace.onclick = () => setRailTab('trace');
+
+let spin = true;
+let r3On = true;
+let playbackOn = false;
+let particles = null;
+let playbackData = [];
+let playbackDuration = 1;
+let playbackSource = 'fallback';
+let manualPlaybackIndex = 0;
+
+const heartRoot = new THREE.Group();
+const scanGroup = new THREE.Group();
+const ringGroup = new THREE.Group();
+const obsGroup = new THREE.Group();
+const beads = [];
+const obsObjects = [];
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020814, .052);
+
+const camera = new THREE.PerspectiveCamera(38, 1, .1, 120);
+camera.position.set(.18, .45, 6.35);
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: true,
+  powerPreference: 'high-performance'
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .96;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, {
+  enableDamping: true,
+  dampingFactor: .055,
+  rotateSpeed: .42,
+  zoomSpeed: .62,
+  panSpeed: .4,
+  minDistance: 2,
+  maxDistance: 11
+});
+controls.target.set(0, -.30, 0);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1,1), .38, .44, .20);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.HemisphereLight(0xa8f3ff, 0x070b18, .88));
+
+const key = new THREE.DirectionalLight(0xbfefff, 2.0);
+key.position.set(3.4, 5.2, 4.6);
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0xf8c7d0, .92);
+fill.position.set(-2.4, 1.8, 3.2);
+scene.add(fill);
+
+const rim = new THREE.PointLight(0x38dfff, 2.2, 12);
+rim.position.set(-3.5, 1.2, -2.0);
+scene.add(rim);
+
+const amberL = new THREE.PointLight(0xf59e0b, .95, 9);
+amberL.position.set(2.8, -1.0, 2.4);
+scene.add(amberL);
+
+const violetL = new THREE.PointLight(0xc084fc, 1.28, 9);
+violetL.position.set(-2.5, 2.1, 1.1);
+scene.add(violetL);
+
+scene.add(heartRoot, scanGroup, ringGroup, obsGroup);
+
+heartRoot.position.y = -0.42;
+scanGroup.position.y = -0.42;
+ringGroup.position.y = -0.42;
+obsGroup.position.y = -0.42;
+
+function resizeRenderer(){
+  const rect = sceneWrap.getBoundingClientRect();
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  camera.aspect = w / h;
+  camera.fov = Math.max(46, Math.min(78, 49/camera.aspect));
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  bloom.setSize(w, h);
+}
+
+function addTube(group, pts, color, r = .012, o = .6, g = 2.6){
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .45);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:o, blending:THREE.AdditiveBlending, depthWrite:false });
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 220, r, 8, false), mat));
+  const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, 220, r * g, 8, false), mat.clone());
+  glow.material.opacity = o * .12;
+  group.add(glow);
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(r * 5.4, 18, 18), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.9, blending:THREE.AdditiveBlending }));
+  group.add(bead);
+  beads.push({ bead, curve, speed:.08 + Math.random() * .05, offset:Math.random() });
+}
+
+function createOrganicLobe(radiusY = 1.0, radiusXZ = .9, color = 0x6f1624){
+  const geo = new THREE.SphereGeometry(1, 48, 40);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+
+  for(let i = 0; i < pos.count; i++){
+    v.fromBufferAttribute(pos, i);
+    const y = v.y;
+    const x = v.x;
+    const z = v.z;
+    const pinch = 1 - 0.25 * Math.max(0, y);
+    const asym = 1 + 0.08 * x - 0.04 * z;
+    const ripple = 1 + 0.05 * Math.sin(y * 6) + 0.03 * Math.sin(z * 7);
+    v.x *= radiusXZ * pinch * asym * ripple;
+    v.y *= radiusY * (1 + 0.10 * Math.sin((x + z) * 2.2));
+    v.z *= radiusXZ * (1 + 0.14 * Math.sin(y * 3.2) + 0.04 * x);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+
+  geo.computeVertexNormals();
+
+  return new THREE.Mesh(
+    geo,
+    new THREE.MeshPhysicalMaterial({
+      color,
+      roughness:.58,
+      metalness:.06,
+      clearcoat:.22,
+      clearcoatRoughness:.48,
+      envMapIntensity:.34,
+      sheen:.08,
+      emissive:0x06080a,
+      emissiveIntensity:.03
+    })
+  );
+}
+
+function createVessel(path, radius, color){
+  const curve = new THREE.CatmullRomCurve3(path, false, 'catmullrom', .55);
+  return new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 160, radius, 12, false),
+    new THREE.MeshPhysicalMaterial({
+      color,
+      roughness:.42,
+      metalness:.03,
+      clearcoat:.18,
+      emissive:0x05070a,
+      emissiveIntensity:.02
+    })
+  );
+}
+
+function createProceduralHeart(){
+  const heart = new THREE.Group();
+
+  const left = createOrganicLobe(1.28, .92, 0x6d1624);
+  left.scale.set(.86, 1.14, .84);
+  left.position.set(.42, -.06, .02);
+  left.rotation.z = .14;
+
+  const right = createOrganicLobe(1.14, .82, 0x781b2a);
+  right.scale.set(.72, .96, .72);
+  right.position.set(-.34, .14, -.04);
+  right.rotation.z = -.22;
+
+  const bridge = new THREE.Mesh(
+    new THREE.SphereGeometry(.62, 40, 32),
+    new THREE.MeshPhysicalMaterial({ color:0x5e1420, roughness:.62, metalness:.03, clearcoat:.16, clearcoatRoughness:.5, emissive:0x05070a, emissiveIntensity:.03 })
+  );
+  bridge.scale.set(1.15, .82, .92);
+  bridge.position.set(0, .05, .05);
+
+  const apex = new THREE.Mesh(
+    new THREE.ConeGeometry(.46, 1.35, 32, 10, true),
+    new THREE.MeshPhysicalMaterial({ color:0x6a1623, roughness:.62, metalness:.04, clearcoat:.14, clearcoatRoughness:.54, emissive:0x040608, emissiveIntensity:.02, side:THREE.DoubleSide })
+  );
+  apex.position.set(.10, -1.18, .10);
+  apex.rotation.z = .18;
+
+  const aorta = createVessel([
+    new THREE.Vector3(.05, 1.05, .1),
+    new THREE.Vector3(.12, 1.62, .22),
+    new THREE.Vector3(.64, 1.96, .08),
+    new THREE.Vector3(1.02, 1.78, -.20)
+  ], .16, 0x82586a);
+
+  const pulmonary = createVessel([
+    new THREE.Vector3(-.22, .92, .1),
+    new THREE.Vector3(-.56, 1.35, .42),
+    new THREE.Vector3(-.92, 1.52, .58),
+    new THREE.Vector3(-1.15, 1.32, .78)
+  ], .13, 0x6f4c66);
+
+  const svc = createVessel([
+    new THREE.Vector3(-.08, 1.18, -.18),
+    new THREE.Vector3(-.10, 1.80, -.24),
+    new THREE.Vector3(-.02, 2.12, -.18)
+  ], .12, 0x69445d);
+
+  const iva = createVessel([
+    new THREE.Vector3(.04, .66, .82),
+    new THREE.Vector3(.06, .34, .92),
+    new THREE.Vector3(.10, -.10, .82),
+    new THREE.Vector3(.18, -.58, .58)
+  ], .06, 0x5f121f);
+
+  const diag = createVessel([
+    new THREE.Vector3(-.26, .52, .68),
+    new THREE.Vector3(-.02, .36, .82),
+    new THREE.Vector3(.28, .20, .76)
+  ], .048, 0x641523);
+
+  heart.add(left, right, bridge, apex, aorta, pulmonary, svc, iva, diag);
+
+  const pulseCore = new THREE.Mesh(
+    new THREE.SphereGeometry(.48, 24, 24),
+    new THREE.MeshBasicMaterial({ color:0xa61d3b, transparent:true, opacity:.082, blending:THREE.AdditiveBlending, depthWrite:false })
+  );
+  pulseCore.scale.set(.94, 1.22, .72);
+  pulseCore.position.set(.10, .02, .02);
+  pulseCore.name = 'pulseCore';
+  heart.add(pulseCore);
+
+  const arteries = new THREE.Group();
+  addTube(arteries, [
+    new THREE.Vector3(-.54, .74, .62),
+    new THREE.Vector3(-.18, .90, .76),
+    new THREE.Vector3(.12, .82, .72),
+    new THREE.Vector3(.42, .62, .48)
+  ], 0x6ce7ff, .017, .26, 1.8);
+
+  addTube(arteries, [
+    new THREE.Vector3(-.20, .30, .86),
+    new THREE.Vector3(.10, .08, .94),
+    new THREE.Vector3(.36, -.24, .72),
+    new THREE.Vector3(.52, -.62, .42)
+  ], 0x8b5cf6, .013, .18, 1.8);
+
+  addTube(arteries, [
+    new THREE.Vector3(-.62, .08, .56),
+    new THREE.Vector3(-.38, -.26, .74),
+    new THREE.Vector3(-.06, -.46, .70),
+    new THREE.Vector3(.18, -.72, .48)
+  ], 0xf59e0b, .012, .14, 1.8);
+
+  arteries.scale.set(1.10, 1.10, 1.10);
+  heart.add(arteries);
+
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color:0x72dff7,
+    transparent:true,
+    opacity:.036,
+    roughness:.18,
+    metalness:0,
+    clearcoat:1,
+    clearcoatRoughness:.18,
+    emissive:0x38dfff,
+    emissiveIntensity:.03,
+    side:THREE.BackSide,
+    depthWrite:false,
+    blending:THREE.AdditiveBlending
+  });
+
+  const glowShell = new THREE.Group();
+  heart.traverse(o => {
+    if(o.isMesh && o.name !== 'pulseCore'){
+      const copy = new THREE.Mesh(o.geometry, shellMat.clone());
+      copy.position.copy(o.position);
+      copy.rotation.copy(o.rotation);
+      copy.scale.copy(o.scale).multiplyScalar(1.018);
+      glowShell.add(copy);
+    }
+  });
+  heart.add(glowShell);
+
+  heart.rotation.set(.02, -.26, .08);
+  heart.scale.set(1.22, 1.22, 1.22);
+  return heart;
+}
+
+function buildGrid(){
+  const grid = new THREE.GridHelper(18, 34, 0x38dfff, 0x12344f);
+  grid.position.y = -2.15;
+  grid.material.transparent = true;
+  grid.material.opacity = .11;
+  scene.add(grid);
+
+  const m = new THREE.MeshBasicMaterial({ color:0x38dfff, transparent:true, opacity:.10, blending:THREE.AdditiveBlending, depthWrite:false });
+  for(let i = 0; i < 4; i++){
+    const t = new THREE.Mesh(new THREE.TorusGeometry(1.25 + i * .55, .006, 8, 160), m.clone());
+    t.rotation.x = Math.PI / 2;
+    t.position.y = -.15 + i * .025;
+    t.userData.spin = .04 + i * .012;
+    ringGroup.add(t);
+  }
+}
+
+function buildParticles(){
+  const c = 520;
+  const p = new Float32Array(c * 3);
+  const col = new Float32Array(c * 3);
+  const palette = [new THREE.Color(0x38dfff), new THREE.Color(0xc084fc), new THREE.Color(0xf59e0b)];
+
+  for(let i = 0; i < c; i++){
+    const r = 3.5 + Math.random() * 8;
+    const a = Math.random() * Math.PI * 2;
+    const y = (Math.random() - .5) * 6.5;
+    const cc = palette[(Math.random() * palette.length) | 0];
+
+    p[i * 3] = Math.cos(a) * r;
+    p[i * 3 + 1] = y;
+    p[i * 3 + 2] = Math.sin(a) * r;
+
+    col[i * 3] = cc.r;
+    col[i * 3 + 1] = cc.g;
+    col[i * 3 + 2] = cc.b;
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+  particles = new THREE.Points(
+    g,
+    new THREE.PointsMaterial({ size:.018, vertexColors:true, transparent:true, opacity:.28, blending:THREE.AdditiveBlending, depthWrite:false })
+  );
+  scene.add(particles);
+}
+
+function buildECG(){
+  addTube(scanGroup, [
+    new THREE.Vector3(-2.7, .4, -.4),
+    new THREE.Vector3(-1.8, .8, .2),
+    new THREE.Vector3(-.8, .25, .55),
+    new THREE.Vector3(-.25, .95, .15),
+    new THREE.Vector3(.4, .1, .6),
+    new THREE.Vector3(1.3, .55, .1),
+    new THREE.Vector3(2.55, .05, -.35)
+  ], 0x38dfff, .012, .72, 2.8);
+
+  addTube(scanGroup, [
+    new THREE.Vector3(-2.35, -.62, .2),
+    new THREE.Vector3(-1.15, -.2, .65),
+    new THREE.Vector3(-.45, -.95, .25),
+    new THREE.Vector3(.22, -.35, .82),
+    new THREE.Vector3(.95, -.82, .16),
+    new THREE.Vector3(2.25, -.55, -.28)
+  ], 0xf59e0b, .010, .56, 2.3);
+
+  addTube(scanGroup, [
+    new THREE.Vector3(-1.75, 1.35, -.25),
+    new THREE.Vector3(-.9, 1.75, .25),
+    new THREE.Vector3(-.1, 1.18, .62),
+    new THREE.Vector3(.75, 1.55, .10),
+    new THREE.Vector3(1.8, 1.05, -.30)
+  ], 0xc084fc, .010, .52, 2.3);
+}
+
+function buildObservabilityLayer(){
+  const epsMat = new THREE.MeshBasicMaterial({ color:0x38dfff, transparent:true, opacity:.18, blending:THREE.AdditiveBlending, depthWrite:false });
+
+  for(let i = 0; i < 3; i++){
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35 + i * .38, .008, 8, 180), epsMat.clone());
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -.05 + i * .035;
+    ring.userData.kind = 'epsilon';
+    ring.userData.phase = i * .8;
+    obsGroup.add(ring);
+    obsObjects.push(ring);
+  }
+
+  const tauColors = [0x38dfff, 0xc084fc, 0xf59e0b];
+
+  for(let i = 0; i < 3; i++){
+    const mat = new THREE.MeshBasicMaterial({ color:tauColors[i], transparent:true, opacity:.13, blending:THREE.AdditiveBlending, depthWrite:false });
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.7 + i * .22, .92 - i * .28, -.88),
+      new THREE.Vector3(-.72 + i * .18, .60 - i * .22, -.48),
+      new THREE.Vector3(.18 + i * .12, .38 - i * .18, -.20),
+      new THREE.Vector3(1.05 + i * .08, .16 - i * .12, .22)
+    ]);
+
+    const echo = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, .007, 8, false), mat);
+    echo.userData.kind = 'tau';
+    echo.userData.phase = i * .9;
+    obsGroup.add(echo);
+    obsObjects.push(echo);
+  }
+
+  const nodeMat = new THREE.MeshBasicMaterial({ color:0xf59e0b, transparent:true, opacity:.58, blending:THREE.AdditiveBlending, depthWrite:false });
+  const nodePositions = [
+    new THREE.Vector3(-.95, .72, .74),
+    new THREE.Vector3(.18, .95, .82),
+    new THREE.Vector3(.72, -.22, .76),
+    new THREE.Vector3(-.28, -.72, .64)
+  ];
+
+  nodePositions.forEach((p, i) => {
+    const node = new THREE.Mesh(new THREE.SphereGeometry(.045, 18, 18), nodeMat.clone());
+    node.position.copy(p);
+    node.userData.kind = 'omega';
+    node.userData.phase = i * .7;
+    obsGroup.add(node);
+    obsObjects.push(node);
+  });
+}
+
+const fallbackPlaybackData = [
+  {
+    "t": 0,
+    "epsilon": 0.54,
+    "tau": 0.34,
+    "omega": 0.61,
+    "state": "technical observation only",
+    "text": "Lectura exploratoria inicial: R³ observa estructura útil, todavía sin afirmación externa.",
+    "label": "baseline window"
+  },
+  {
+    "t": 1,
+    "epsilon": 0.59,
+    "tau": 0.38,
+    "omega": 0.68,
+    "state": "technical observation only",
+    "text": "La señal conserva legibilidad; MOU mantiene la lectura como observación técnica.",
+    "label": "stable baseline"
+  },
+  {
+    "t": 2,
+    "epsilon": 0.65,
+    "tau": 0.42,
+    "omega": 0.74,
+    "state": "stable reading candidate",
+    "text": "La distancia observacional mejora y R³ muestra co-estabilización visual moderada.",
+    "label": "co-stabilizing"
+  },
+  {
+    "t": 3,
+    "epsilon": 0.7,
+    "tau": 0.46,
+    "omega": 0.8,
+    "state": "stable reading candidate",
+    "text": "La lectura combina trayectoria, contraste y estabilidad relativa sin afirmar diagnóstico.",
+    "label": "high coherence"
+  },
+  {
+    "t": 4,
+    "epsilon": 0.62,
+    "tau": 0.57,
+    "omega": 0.65,
+    "state": "contrast detected",
+    "text": "Aumenta el eco temporal: R³ detecta contraste, pero el claim gate bloquea extrapolación externa.",
+    "label": "temporal contrast"
+  },
+  {
+    "t": 5,
+    "epsilon": 0.47,
+    "tau": 0.61,
+    "omega": 0.58,
+    "state": "distance recalibration",
+    "text": "La distancia observacional cae: conviene recalibrar ε antes de interpretar más fuerte.",
+    "label": "epsilon drop"
+  },
+  {
+    "t": 6,
+    "epsilon": 0.52,
+    "tau": 0.52,
+    "omega": 0.62,
+    "state": "technical observation only",
+    "text": "La lectura vuelve a zona prudente: útil como observación, no como evidencia externa.",
+    "label": "recovery"
+  },
+  {
+    "t": 7,
+    "epsilon": 0.67,
+    "tau": 0.44,
+    "omega": 0.77,
+    "state": "stable reading candidate",
+    "text": "R³ recupera co-estabilización visual: la señal vuelve a ser legible bajo MOU.",
+    "label": "re-stabilized"
+  },
+  {
+    "t": 8,
+    "epsilon": 0.72,
+    "tau": 0.4,
+    "omega": 0.82,
+    "state": "surrogate audit required",
+    "text": "Candidato visual fuerte dentro de la demo: requiere datos reales, controles, auditoría externa y comparación contra surrogates.",
+    "label": "audit required"
+  },
+  {
+    "t": 9,
+    "epsilon": 0.6,
+    "tau": 0.48,
+    "omega": 0.7,
+    "state": "technical observation only",
+    "text": "El claim gate vuelve a observación técnica: lectura útil, prudente y trazable.",
+    "label": "claim gated"
+  }
+];
+
+
+function inferDataModeFromPlayback(data){
+  if(data && !Array.isArray(data) && data.meta){
+    if(data.meta.real_pipeline_data === true || data.meta.data_mode === 'REAL_PIPELINE_DATA'){
+      return { mode:'REAL_PIPELINE_DATA', label:'REAL PIPELINE DATA' };
+    }
+  }
+  return { mode:'DEMO_PLAYBACK', label:'SIMULACIÓN' };
+}
+
+function inferDataModeFromProvenance(p){
+  if(!p) return { mode:'DEMO_PLAYBACK', label:'SIMULACIÓN' };
+  if(p.real_pipeline_data === true || p.data_mode === 'REAL_PIPELINE_DATA' || p.dataset?.real_signal_used === true){
+    return { mode:'REAL_PIPELINE_DATA', label:'REAL PIPELINE DATA' };
+  }
+  return {
+    mode:p.data_mode || 'DEMO_PLAYBACK',
+    label:p.data_mode_label || 'SIMULACIÓN'
+  };
+}
+
+function normalizePlaybackData(data){
+  if(!Array.isArray(data) || data.length === 0) return fallbackPlaybackData;
+  return data
+    .map((row, idx) => ({
+      t: Number.isFinite(Number(row.t)) ? Number(row.t) : idx,
+      epsilon: Number.isFinite(Number(row.epsilon)) ? Number(row.epsilon) : .58,
+      tau: Number.isFinite(Number(row.tau)) ? Number(row.tau) : .42,
+      omega: Number.isFinite(Number(row.omega)) ? Number(row.omega) : .68,
+      state: row.state || 'technical observation only',
+      text: row.text || 'Lectura exploratoria activa sin diagnóstico.',
+      label: row.label || `window ${idx}`
+    }))
+    .sort((a,b) => a.t - b.t);
+}
+
+async function loadPlaybackData(){
+  try{
+    const response = await fetch('r3-playback-data.json?cache=' + Date.now(), { cache:'no-store' });
+    if(!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    const dataMode = inferDataModeFromPlayback(data);
+    playbackData = normalizePlaybackData(Array.isArray(data) ? data : data.windows);
+    playbackSource = dataMode.label;
+    statusEl.textContent = `ECG · ${dataMode.label}`;
+  }catch(err){
+    playbackData = normalizePlaybackData(fallbackPlaybackData);
+    playbackSource = 'SIMULACIÓN';
+    statusEl.textContent = 'ECG · SIMULACIÓN';
+  }
+  playbackDuration = Math.max(1, playbackData[playbackData.length - 1].t);
+  playbackMode.textContent = playbackSource;
+  populateWindowSelector();
+}
+
+const fallbackProvenance = {
+  "phase": "MOU/R3 Phase 05 — Provenance & Trazabilidad Layer",
+  "visualization_status": "conceptual demo with synthetic playback data",
+  "claim_level": "observación_técnica_solamente",
+  "diagnostic_status": "no diagnóstico; not clinical; not validated for medical decision-making",
+  "dataset": {
+    "name": "demo_synthetic_r3_playback",
+    "source_file": "r3-playback-data.json",
+    "origin": "synthetic narrative sequence for interface testing and scientific communication",
+    "real_signal_used": false
+  },
+  "methodological_frame": {
+    "epsilon": "visual placeholder for observational distance; not yet computed from real kNN calibration in this page",
+    "tau": "visual placeholder for temporal delay/echo; not yet computed from AMI or pipeline output in this page",
+    "omega_r3": "visual co-stabilization proxy for playback; not yet a validated scalar metric",
+    "embedding_dimension": "m = 3 intended in MOU pipeline context; not computed inside this web page",
+    "claim_gate": "keeps interpretation conservative unless real data, controls and surrogate audits are attached"
+  },
+  "null_model_status": {
+    "surrogate_comparison": "required",
+    "surrogate_result": "not run in this visualization",
+    "interpretation": "current page demonstrates interpretability structure, not empirical validation"
+  },
+  "limitations": [
+    "The current playback values are synthetic and should not be presented as ECG findings.",
+    "The page does not compute lambda, D2, LZ, TE, SampEn or surrogate statistics in-browser.",
+    "No patient, clinical, diagnostic or external consistency claim is supported by this demo.",
+    "A real scientific claim requires reproducible pipeline output, dataset citation, parameters and null-model comparison."
+  ],
+  "next_hardening_steps": [
+    "Export playback JSON directly from the MOU/R3 pipeline.",
+    "Add dataset name, record ID, sampling rate, window size, overlap and channel metadata.",
+    "Attach surrogate audit results for each playback window.",
+    "Add DOI/repository commit hash and reproducibility manifest.",
+    "Separate demo mode from real-data mode in the UI."
+  ]
+};
+
+function applyProvenance(data){
+  const p = data || fallbackProvenance;
+  const mode = inferDataModeFromProvenance(p);
+  traceMode.textContent = `${mode.label} · ${p.visualization_status || 'conceptual demo'}`;
+  traceDatos.textContent = p.dataset?.name || 'demo_synthetic_r3_playback';
+  traceClaim.textContent = p.claim_level || 'observación_técnica_solamente';
+  traceNull.textContent = p.null_model_status?.surrogate_comparison || 'surrogate audit required';
+  traceDiagnostic.textContent = p.diagnostic_status || 'no diagnóstico';
+}
+
+async function loadProvenance(){
+  try{
+    const response = await fetch('r3-provenance.json?cache=' + Date.now(), { cache:'no-store' });
+    if(!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    applyProvenance(data);
+  }catch(err){
+    applyProvenance(fallbackProvenance);
+  }
+}
+
+function populateWindowSelector(){
+  if(!windowSelect || !playbackData.length) return;
+  windowSelect.innerHTML = '';
+  playbackData.forEach((row, idx) => {
+    const option = document.createElement('option');
+    option.value = String(idx);
+    option.textContent = `${idx + 1}. ${row.label || ('window ' + idx)}`;
+    windowSelect.appendChild(option);
+  });
+  manualPlaybackIndex = Math.max(0, Math.min(manualPlaybackIndex, playbackData.length - 1));
+  windowSelect.value = String(manualPlaybackIndex);
+}
+
+function setManualWindow(index){
+  if(!playbackData.length) return;
+  manualPlaybackIndex = Math.max(0, Math.min(playbackData.length - 1, index));
+  if(windowSelect) windowSelect.value = String(manualPlaybackIndex);
+}
+
+function manualFrame(){
+  const data = playbackData.length ? playbackData : fallbackPlaybackData;
+  const idx = Math.max(0, Math.min(data.length - 1, manualPlaybackIndex));
+  const row = data[idx] || data[0];
+  return {
+    ...row,
+    t: row.t || idx,
+    progress: data.length > 1 ? idx / (data.length - 1) : 0
+  };
+}
+
+function samplePlayback(t){
+  if(!playbackData.length) return fallbackPlaybackData[0];
+
+  if(!playbackOn){
+    return manualFrame();
+  }
+
+  const localTime = Math.max(0,t-playbackOffset) % playbackDuration;
+
+  let a = playbackData[0];
+  let b = playbackData[playbackData.length - 1];
+  let activeIdx = 0;
+
+  for(let i = 0; i < playbackData.length - 1; i++){
+    if(localTime >= playbackData[i].t && localTime <= playbackData[i + 1].t){
+      a = playbackData[i];
+      b = playbackData[i + 1];
+      activeIdx = i;
+      break;
+    }
+  }
+
+  const span = Math.max(.0001, b.t - a.t);
+  const f = Math.max(0, Math.min(1, (localTime - a.t) / span));
+  const smooth = f * f * (3 - 2 * f);
+  manualPlaybackIndex = smooth < .5 ? activeIdx : Math.min(activeIdx + 1, playbackData.length - 1);
+  if(windowSelect) windowSelect.value = String(manualPlaybackIndex);
+
+  return {
+    t: localTime,
+    progress: localTime / playbackDuration,
+    epsilon: a.epsilon + (b.epsilon - a.epsilon) * smooth,
+    tau: a.tau + (b.tau - a.tau) * smooth,
+    omega: a.omega + (b.omega - a.omega) * smooth,
+    state: smooth < .5 ? a.state : b.state,
+    text: smooth < .5 ? a.text : b.text,
+    label: smooth < .5 ? a.label : b.label
+  };
+}
+
+function setCam(p, t){
+  camera.position.set(p.x, p.y, p.z);
+  controls.target.set(t.x, t.y, t.z);
+  controls.update();
+}
+
+buttons.hero.onclick = () => setCam({x:.18,y:.45,z:6.35}, {x:0,y:-.30,z:0});
+buttons.close.onclick = () => setCam({x:.42,y:.16,z:3.25}, {x:0,y:-.34,z:0});
+buttons.top.onclick = () => setCam({x:0,y:6.2,z:.15}, {x:0,y:-.36,z:0});
+
+buttons.rotate.onclick = () => {
+  spin = !spin;
+  buttons.rotate.classList.toggle('active', spin);
+  buttons.rotate.textContent = spin ? 'Rotar ON' : 'Rotar OFF';
+};
+
+buttons.ecg.onclick = () => {
+  r3On = !r3On;
+  scanGroup.visible = r3On;
+  ringGroup.visible = r3On;
+  obsGroup.visible = r3On;
+  buttons.ecg.classList.toggle('active', r3On);
+  buttons.ecg.textContent = r3On ? 'R³ ON' : 'R³ OFF';
+};
+
+let playbackOffset = 0;
+function playback(start){
+  playbackOn = start;
+  if(start) playbackOffset = clock.getElapsedTime() - (playbackData[manualPlaybackIndex]?.t || 0);
+  buttons.playback.classList.toggle('active', start);
+  buttons.playback.textContent = start ? 'Playback ON' : 'Playback OFF';
+  runPipelineData.textContent = start ? 'Pausar reproducción' : 'Reproducir ventanas sintéticas';
+  runPipelineData.classList.toggle('active', start);
+  setManualWindow(manualPlaybackIndex);
+}
+buttons.playback.onclick = () => playback(!playbackOn);
+windowSelect?.addEventListener('change', () => {
+  const i = Number(windowSelect.value);
+  playback(false);
+  setManualWindow(i);
+});
+prevWindow?.addEventListener('click', () => {playback(false);setManualWindow(manualPlaybackIndex - 1)});
+nextWindow?.addEventListener('click', () => {playback(false);setManualWindow(manualPlaybackIndex + 1)});
+runPipelineData?.addEventListener('click', () => buttons.playback.click());
+
+window.addEventListener('resize', resizeRenderer);
+
+loadPlaybackData();
+loadProvenance();
+buildGrid();
+buildParticles();
+buildECG();
+buildObservabilityLayer();
+heartRoot.add(createProceduralHeart());
+resizeRenderer();
+
+const clock = new THREE.Clock();
+
+function updateReadout(t){
+  const frame = samplePlayback(t);
+
+  const epsilonClamped = Math.max(.05, Math.min(.95, frame.epsilon));
+  const tauClamped = Math.max(.05, Math.min(.95, frame.tau));
+  const omegaClamped = Math.max(.05, Math.min(.95, frame.omega));
+
+  epsilonVal.textContent = epsilonClamped.toFixed(2);
+  tauVal.textContent = tauClamped.toFixed(2);
+  omegaVal.textContent = omegaClamped.toFixed(2);
+
+  epsilonMeter.style.width = `${epsilonClamped * 100}%`;
+  tauMeter.style.width = `${tauClamped * 100}%`;
+  omegaMeter.style.width = `${omegaClamped * 100}%`;
+
+  claimState.textContent = frame.state || 'technical observation only';
+  claimText.textContent = frame.text || 'Lectura exploratoria activa sin diagnóstico.';
+
+  windowLabel.textContent = `window: ${frame.label || frame.t.toFixed(1)}`;
+  playbar.style.width = `${Math.max(0, Math.min(1, frame.progress || 0)) * 100}%`;
+
+  obsObjects.forEach((obj) => {
+    const k = obj.userData.kind;
+    const phase = obj.userData.phase || 0;
+
+    if(k === 'epsilon'){
+      const s = 1 + Math.sin(t * .9 + phase) * .045;
+      obj.scale.setScalar(s);
+      obj.rotation.z += .002;
+      obj.material.opacity = .12 + epsilonClamped * .12;
+    }
+
+    if(k === 'tau'){
+      obj.rotation.y = Math.sin(t * .34 + phase) * .08;
+      obj.material.opacity = .06 + tauClamped * .16;
+    }
+
+    if(k === 'omega'){
+      const s = .85 + Math.sin(t * 2.8 + phase) * .25 + omegaClamped * .25;
+      obj.scale.setScalar(s);
+      obj.material.opacity = .26 + omegaClamped * .42;
+    }
+  });
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  if(spin) heartRoot.rotation.y += .0032;
+  heartRoot.rotation.x = Math.sin(t * .45) * .018;
+  heartRoot.scale.setScalar(1 + Math.sin(t * 2.7) * .008);
+
+  scanGroup.rotation.y = Math.sin(t * .18) * .03;
+  ringGroup.rotation.y = -Math.sin(t * .14) * .025;
+  obsGroup.rotation.y = Math.sin(t * .10) * .025;
+
+  ringGroup.children.forEach(o => {
+    if(o.userData.spin) o.rotation.z += o.userData.spin * .01;
+  });
+
+  beads.forEach(tr => {
+    const p = tr.curve.getPointAt((t * tr.speed + tr.offset) % 1);
+    tr.bead.position.copy(p);
+    tr.bead.scale.setScalar(1 + Math.sin(t * 5 + tr.offset * 10) * .22);
+  });
+
+  const core = heartRoot.getObjectByName('pulseCore');
+  if(core){
+    core.material.opacity = .07 + (Math.sin(t * 2.7) + 1) * .014;
+    core.scale.set(.94, 1.22, .72).multiplyScalar(1 + Math.sin(t * 2.7) * .025);
+  }
+
+  if(particles){
+    particles.rotation.y += .0004;
+    particles.rotation.x = Math.sin(t * .12) * .04;
+  }
+
+  updateReadout(t);
+  controls.update();
+  composer.render();
+}
+
+animate();
+</script>
+</body>
+</html>

@@ -1,32 +1,1550 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MOU/R³ · CWRU Observability</title>
-<link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MOU/R³ · Observabilidad de Rodamientos CWRU · Crédito visible v1.4</title>
+
+<script src="cwru_observability_data.js"></script>
+
+
 <style>
-body{overflow:hidden}.page{height:100vh;display:grid;grid-template-rows:72px 1fr;grid-template-columns:1fr 360px}
-header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:0 22px;border-bottom:1px solid rgba(245,158,11,.2);background:rgba(5,7,13,.82);backdrop-filter:blur(18px);z-index:5}
-.kicker{color:#fbbf24;font-size:9px;font-weight:950;letter-spacing:.18em;text-transform:uppercase}.title{font-size:25px;font-weight:900;letter-spacing:-.04em}.title span{color:#fbbf24}.subtitle{color:#9aa9ba;font-size:10px;border-left:1px solid rgba(245,158,11,.2);padding-left:18px;max-width:560px}
-.scene{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,#281d0a 0,#08090e 48%,#03050a 100%)}canvas{position:absolute;inset:0;width:100%;height:100%}
-.rail{grid-column:2;grid-row:2;overflow:auto;padding:18px;border-left:1px solid rgba(245,158,11,.18);background:rgba(7,9,15,.88);z-index:4}.rail h2{font-size:17px;margin:0 0 4px}.rail .small{font-size:10px;color:#8997a7;margin:0 0 16px}.box{padding:15px;border:1px solid rgba(148,163,184,.13);border-radius:17px;background:rgba(255,255,255,.025);margin-bottom:12px}.box h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#fbbf24;margin:0 0 10px}.stat{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(148,163,184,.08);font-size:11px}.stat:last-child{border:0}.stat b{font-family:ui-monospace,monospace;color:#edf5ff}.meter{height:5px;background:#161b25;border-radius:99px;overflow:hidden;margin-top:5px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fbbf24,#fb7185);border-radius:99px}
-select,button{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(148,163,184,.16);background:#0c111b;color:#eaf2fa;font:inherit;font-size:11px}button{cursor:pointer;margin-top:8px}button:hover{border-color:#f59e0b}.back{display:inline-flex;text-decoration:none;font-size:10px;color:#b9c5d2;margin-top:4px}.legend{position:absolute;left:20px;top:20px;z-index:2;padding:12px 14px;border:1px solid rgba(245,158,11,.2);border-radius:14px;background:rgba(4,7,13,.65);backdrop-filter:blur(12px);font-size:10px;color:#aab6c5}.legend strong{color:#fbbf24}.status{position:absolute;left:20px;bottom:20px;z-index:2;max-width:530px;padding:14px 16px;border-left:2px solid #f59e0b;background:linear-gradient(90deg,rgba(9,12,19,.9),rgba(9,12,19,.4));font-size:11px;color:#aebac7}.status b{display:block;color:#f8fafc;font-size:13px;margin-bottom:3px}
-@media(max-width:850px){body{overflow:auto}.page{height:auto;min-height:100vh;display:block}.scene{height:62vh;min-height:420px}.rail{border-left:0;border-top:1px solid rgba(245,158,11,.18)}header{position:sticky;top:0}.subtitle{display:none}}
-</style></head>
-<body>
+:root{
+  --bg:#020814;
+  --cyan:#38dfff;
+  --violet:#c084fc;
+  --amber:#f59e0b;
+  --green:#6ee7b7;
+  --red:#fb7185;
+  --ink:#eaf6ff;
+  --muted:#a9bbcb;
+  --edge:rgba(125,211,252,.34);
+  --rail:390px;
+  --header:160px;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button,select{font:inherit}
+.page{
+  width:100vw;
+  min-height:calc(100vh + 160px);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) var(--rail);
+  overflow:hidden;
+  background:#020814;
+}
+.visualCol{
+  min-width:0;
+  height:calc(100vh + 160px);
+  display:grid;
+  grid-template-rows:var(--header) minmax(0,1fr) auto;
+  overflow:hidden;
+  background:#020814;
+}
+.topHeader{
+  position:relative;
+  z-index:5;
+  padding:18px 20px 12px;
+  border-bottom:1px solid rgba(125,211,252,.20);
+  background:
+    radial-gradient(circle at 12% 0%,rgba(56,223,255,.16),transparent 36%),
+    radial-gradient(circle at 86% 12%,rgba(245,158,11,.13),transparent 38%),
+    linear-gradient(135deg,rgba(2,8,20,.98),rgba(4,18,38,.88));
+  box-shadow:0 18px 60px rgba(0,0,0,.28);
+}
+.headerBox{
+  height:100%;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:8px;
+  align-content:center;
+}
+.kicker{
+  margin:0;
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+.title{
+  margin:4px 0 0;
+  font-size:clamp(29px,4vw,48px);
+  line-height:.95;
+  letter-spacing:-.045em;
+  white-space:normal;
+  max-width:100%;
+}
+.subtitle{
+  margin:0;
+  justify-self:start;
+  max-width:none;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.45;
+}
+.subtitle strong{color:#fef3c7}
+
+.sceneWrap{
+  position:relative;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 46% 36%,rgba(56,223,255,.16),transparent 0 21%,transparent 38%),
+    radial-gradient(circle at 57% 42%,#0a253d 0,#020814 54%,#00040c 100%);
+}
+.sceneWrap::before{
+  content:"";
+  position:absolute;
+  inset:-12%;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 46% 48%,rgba(56,223,255,.11),transparent 26%),
+    radial-gradient(circle at 58% 42%,rgba(245,158,11,.09),transparent 24%),
+    conic-gradient(from 120deg at 50% 50%,transparent 0 16%,rgba(56,223,255,.06) 18%,transparent 22%,transparent 48%,rgba(192,132,252,.055) 52%,transparent 58%,transparent 100%);
+  filter:blur(1px);
+  animation:slowHalo 13s linear infinite;
+}
+.sceneWrap::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:4;
+  pointer-events:none;
+  background:
+    linear-gradient(90deg,transparent,rgba(56,223,255,.05),transparent),
+    radial-gradient(circle at 50% 50%,transparent 0 45%,rgba(2,8,20,.10) 66%,rgba(0,0,0,.32) 100%);
+  mix-blend-mode:screen;
+}
+@keyframes slowHalo{
+  from{transform:rotate(0deg) scale(1.05)}
+  to{transform:rotate(360deg) scale(1.05)}
+}
+#three-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  z-index:1;
+}
+.vignette{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at center,transparent 0 53%,rgba(0,4,12,.22) 76%,rgba(0,0,0,.64) 100%);
+}
+.scanline{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  opacity:.052;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 4px);
+  mix-blend-mode:screen;
+}
+.sceneStatus,.sceneWarning{
+  position:absolute;
+  bottom:150px;
+  z-index:10;
+  padding:10px 12px;
+  border-radius:16px;
+  backdrop-filter:blur(12px);
+  max-width:calc(50% - 24px);
+}
+.sceneStatus{
+  left:18px;
+  background:rgba(2,8,20,.68);
+  border:1px solid rgba(56,223,255,.28);
+  color:#d7f8ff;
+  font-size:12px;
+  font-weight:850;
+  letter-spacing:.04em;
+}
+.sceneWarning{
+  right:18px;
+  color:#fde68a;
+  background:rgba(2,8,20,.64);
+  border:1px solid rgba(245,158,11,.28);
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.dock{
+  position:absolute;
+  left:50%;
+  bottom:202px;
+  transform:translateX(-50%);
+  z-index:9;
+  display:flex;
+  gap:10px;
+  max-width:calc(100% - 260px);
+  overflow-x:auto;
+  padding:9px;
+  border-radius:20px;
+  background:rgba(2,8,20,.72);
+  border:1px solid var(--edge);
+  box-shadow:0 18px 60px rgba(0,0,0,.38);
+  backdrop-filter:blur(14px);
+}
+.btn{
+  cursor:pointer;
+  border:1px solid rgba(125,211,252,.38);
+  border-radius:14px;
+  padding:10px 13px;
+  background:linear-gradient(180deg,rgba(8,47,73,.88),rgba(3,18,35,.86));
+  color:#ecfbff;
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+.btn:hover,.btn.active{
+  transform:translateY(-1px);
+  border-color:rgba(56,223,255,.75);
+  background:linear-gradient(135deg,rgba(56,223,255,.32),rgba(245,158,11,.24));
+}
+
+.sideRail{
+  position:relative;
+  height:100vh;
+  overflow-y:auto;
+  padding:18px 16px;
+  border-left:1px solid rgba(125,211,252,.22);
+  background:
+    radial-gradient(circle at 65% 0%,rgba(56,223,255,.13),transparent 32%),
+    radial-gradient(circle at 10% 22%,rgba(245,158,11,.08),transparent 28%),
+    linear-gradient(180deg,rgba(2,8,20,.98),rgba(4,18,36,.94));
+  box-shadow:-20px 0 80px rgba(0,0,0,.40);
+}
+.railHeader{
+  margin-bottom:14px;
+  padding:14px;
+  border-radius:20px;
+  border:1px solid rgba(125,211,252,.25);
+  background:rgba(2,8,20,.40);
+}
+.railHeader .eyebrow{
+  margin:0;
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.railHeader h2{
+  margin:7px 0 6px;
+  color:#ecfbff;
+  font-size:22px;
+  line-height:1;
+  letter-spacing:-.03em;
+}
+.railHeader p{
+  margin:0;
+  color:#a9bbcb;
+  font-size:12px;
+  line-height:1.42;
+}
+.selectorGrid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin:0 0 12px;
+}
+.selectorGrid label{
+  color:#8eefff;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.selectorGrid select{
+  width:100%;
+  margin-top:6px;
+  border:1px solid rgba(125,211,252,.32);
+  border-radius:12px;
+  padding:9px 10px;
+  background:rgba(2,8,20,.84);
+  color:#ecfbff;
+  font-size:11px;
+  font-weight:850;
+}
+.tabs{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-bottom:12px;
+}
+.tab{
+  cursor:pointer;
+  border:1px solid rgba(125,211,252,.24);
+  border-radius:13px;
+  padding:9px 7px;
+  background:rgba(8,47,73,.35);
+  color:#dff8ff;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+.tab.active{
+  border-color:rgba(56,223,255,.72);
+  background:linear-gradient(135deg,rgba(56,223,255,.28),rgba(245,158,11,.18));
+}
+.railPanel{
+  display:none;
+  border:1px solid rgba(125,211,252,.26);
+  border-radius:20px;
+  background:linear-gradient(180deg,rgba(2,8,20,.72),rgba(5,18,36,.56));
+  box-shadow:0 18px 60px rgba(0,0,0,.24);
+  backdrop-filter:blur(12px);
+  padding:14px;
+}
+.railPanel.active{display:block}
+.railPanel h3{
+  margin:0 0 11px;
+  color:#9ef1ff;
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.railPanel p{
+  margin:0 0 10px;
+  color:#c4d3e4;
+  font-size:12px;
+  line-height:1.45;
+}
+.metric{margin:9px 0 11px}
+.metric-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:6px;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.metric-head span:first-child{color:#d8f7ff}
+.metric-head span:last-child{color:#fde68a}
+.meter{
+  position:relative;
+  overflow:hidden;
+  height:7px;
+  border-radius:999px;
+  background:rgba(15,45,70,.70);
+  border:1px solid rgba(125,211,252,.18);
+}
+.meter i{
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,rgba(56,223,255,.82),rgba(192,132,252,.74),rgba(245,158,11,.70));
+  box-shadow:0 0 18px rgba(56,223,255,.22);
+}
+.statebox{
+  margin-top:10px;
+  padding:10px;
+  border-radius:16px;
+  background:rgba(8,47,73,.26);
+  border:1px solid rgba(125,211,252,.22);
+}
+.statebox b{
+  display:block;
+  margin-bottom:4px;
+  color:#fef3c7;
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.statebox span{
+  color:#c4d3e4;
+  font-size:11px;
+  line-height:1.42;
+}
+.pipelineAction{
+  width:100%;
+  margin:0 0 12px;
+  cursor:pointer;
+  border:1px solid rgba(245,158,11,.48);
+  border-radius:16px;
+  padding:12px 13px;
+  background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(56,223,255,.18));
+  color:#fff7cc;
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  box-shadow:0 14px 38px rgba(0,0,0,.28),0 0 22px rgba(245,158,11,.10);
+}
+.pipelineAction:hover{border-color:rgba(245,158,11,.80);transform:translateY(-1px)}
+.pipelineAction.active{
+  border-color:rgba(56,223,255,.84);
+  background:linear-gradient(135deg,rgba(56,223,255,.30),rgba(245,158,11,.24));
+  color:#ecfbff;
+}
+.chartCanvas{
+  width:100%;
+  height:150px;
+  display:block;
+  border-radius:16px;
+  border:1px solid rgba(125,211,252,.18);
+  background:rgba(2,8,20,.34);
+}
+.table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:11px;
+  color:#c4d3e4;
+}
+.table td{
+  border-bottom:1px solid rgba(125,211,252,.12);
+  padding:7px 0;
+}
+.table td:last-child{
+  color:#fef3c7;
+  text-align:right;
+  font-weight:850;
+}
+.warningStrip{
+  margin-top:12px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.warningStrip span{
+  border:1px solid rgba(251,191,36,.30);
+  background:rgba(120,53,15,.22);
+  color:#fde68a;
+  border-radius:999px;
+  padding:6px 8px;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+
+
+.signalHud{
+  position:absolute;
+  right:18px;
+  left:auto;
+  top:18px;
+  z-index:8;
+  width:min(360px,calc(100% - 470px));
+  min-width:290px;
+  padding:10px 10px 9px;
+  border-radius:18px;
+  border:1px solid rgba(56,223,255,.22);
+  background:
+    radial-gradient(circle at 18% 12%,rgba(56,223,255,.10),transparent 34%),
+    linear-gradient(180deg,rgba(2,8,20,.54),rgba(3,18,35,.40));
+  box-shadow:0 16px 42px rgba(0,0,0,.28),0 0 24px rgba(56,223,255,.07);
+  backdrop-filter:blur(12px);
+  max-height:112px;
+  overflow:hidden;
+}
+.signalHudTop{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  align-items:center;
+  margin-bottom:6px;
+}
+.signalHudTop span{
+  color:#8eefff;
+  font-size:8.5px;
+  font-weight:950;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+}
+.signalHudTop b{
+  color:#fde68a;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+#signalTraceCanvas{
+  width:100%;
+  height:82px;
+  display:block;
+  border-radius:12px;
+  border:1px solid rgba(125,211,252,.14);
+  background:
+    linear-gradient(180deg,rgba(2,8,20,.34),rgba(2,8,20,.18)),
+    repeating-linear-gradient(90deg,rgba(125,211,252,.045) 0 1px,transparent 1px 42px),
+    repeating-linear-gradient(0deg,rgba(125,211,252,.036) 0 1px,transparent 1px 24px);
+}
+.signalLegend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 8px;
+  margin-top:6px;
+}
+.signalLegend span{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:#c4d3e4;
+  font-size:8.5px;
+  font-weight:850;
+  letter-spacing:.04em;
+}
+.signalLegend span::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-radius:999px;
+  background:#38dfff;
+  box-shadow:0 0 10px #38dfff;
+}
+.signalLegend span:nth-child(2)::before{background:#f59e0b;box-shadow:0 0 10px #f59e0b}
+.signalLegend span:nth-child(3)::before{background:#c084fc;box-shadow:0 0 10px #c084fc}
+.signalFootnote{
+  margin-top:5px;
+  color:#9fb3c8;
+  font-size:9px;
+  line-height:1.28;
+  opacity:.88;
+}
+@media(max-width:1180px){
+  .signalHud{
+    right:16px;
+    top:14px;
+    width:min(320px,calc(100% - 36px));
+    min-width:0;
+  }
+}
+
+
+.codeLegend{
+  position:absolute;
+  left:18px;
+  right:18px;
+  bottom:16px;
+  z-index:8;
+  display:grid;
+  grid-template-columns:1.1fr 1.1fr 1.2fr;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:18px;
+  border:1px solid rgba(125,211,252,.20);
+  background:
+    radial-gradient(circle at 6% 0%,rgba(56,223,255,.10),transparent 28%),
+    linear-gradient(180deg,rgba(2,8,20,.58),rgba(3,18,35,.40));
+  box-shadow:0 16px 52px rgba(0,0,0,.30),0 0 24px rgba(56,223,255,.06);
+  backdrop-filter:blur(12px);
+}
+.codeLegendBloque{
+  min-width:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+}
+.codeLegendTitle{
+  width:100%;
+  color:#8eefff;
+  font-size:8.5px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin-bottom:1px;
+}
+.codePill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+  padding:4px 6px;
+  border-radius:999px;
+  border:1px solid rgba(125,211,252,.18);
+  background:rgba(8,47,73,.28);
+  color:#c4d3e4;
+  font-size:8.5px;
+  font-weight:850;
+  letter-spacing:.035em;
+}
+.codePill b{
+  color:#fef3c7;
+  font-weight:950;
+}
+.codePill.warn{
+  border-color:rgba(245,158,11,.22);
+  background:rgba(120,53,15,.20);
+}
+@media(max-width:1180px){
+  .codeLegend{
+    grid-template-columns:1fr;
+    left:16px;
+    right:16px;
+    bottom:14px;
+    max-height:138px;
+    overflow:auto;
+  }
+}
+
+@media(max-width:980px){
+  .page{height:auto;min-height:calc(100vh + 110px);grid-template-columns:1fr}
+  .visualCol{height:calc(70vh + 110px);min-height:720px}
+  .sideRail{height:auto;min-height:520px;border-left:0;border-top:1px solid rgba(125,211,252,.22)}
+  .headerBox{grid-template-columns:1fr}
+  .subtitle{justify-self:start}
+}
+
+/* v1.0 HEADER HARD FIX — no solapamiento título/subtítulo */
+:root{
+  --header:190px;
+}
+.topHeader{
+  min-height:190px !important;
+  padding:18px 22px 16px !important;
+  overflow:hidden !important;
+}
+.headerBox{
+  height:auto !important;
+  min-height:150px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  gap:8px !important;
+}
+.headerBox > div{
+  width:100% !important;
+  min-width:0 !important;
+}
+.title{
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  margin:4px 0 0 !important;
+  font-size:clamp(32px,3.35vw,44px) !important;
+  line-height:1.02 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-wrap:balance;
+}
+.subtitle{
+  display:block !important;
+  width:100% !important;
+  max-width:980px !important;
+  margin:0 !important;
+  justify-self:auto !important;
+  align-self:flex-start !important;
+  font-size:12px !important;
+  line-height:1.45 !important;
+  position:static !important;
+}
+.sceneWrap{
+  min-height:0 !important;
+}
+@media(max-width:980px){
+  :root{ --header:210px; }
+  .topHeader{ min-height:210px !important; }
+  .title{ font-size:clamp(28px,8vw,40px) !important; }
+}
+
+
+/* v1.1 NO OVERLAP FINAL — controles, estado y leyenda fuera de la escena */
+.belowSceneInfo{
+  position:relative !important;
+  z-index:20 !important;
+  display:grid !important;
+  grid-template-rows:auto auto auto !important;
+  gap:10px !important;
+  padding:12px 18px 16px !important;
+  border-top:1px solid rgba(125,211,252,.20) !important;
+  background:
+    radial-gradient(circle at 22% 0%,rgba(56,223,255,.09),transparent 30%),
+    linear-gradient(180deg,rgba(2,8,20,.98),rgba(3,15,30,.96)) !important;
+}
+.belowSceneControls{
+  display:flex !important;
+  justify-content:center !important;
+  width:100% !important;
+}
+.dockStatic{
+  position:relative !important;
+  left:auto !important;
+  bottom:auto !important;
+  transform:none !important;
+  z-index:1 !important;
+  max-width:100% !important;
+  margin:0 auto !important;
+  overflow-x:auto !important;
+}
+.belowSceneStatusRow{
+  display:grid !important;
+  grid-template-columns:minmax(260px,auto) minmax(260px,auto) !important;
+  justify-content:space-between !important;
+  align-items:center !important;
+  gap:12px !important;
+}
+.belowSceneStatusRow .sceneStatus,
+.belowSceneStatusRow .sceneWarning{
+  position:relative !important;
+  left:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  top:auto !important;
+  z-index:1 !important;
+  max-width:none !important;
+  width:max-content !important;
+  min-height:0 !important;
+  margin:0 !important;
+}
+.belowSceneInfo .codeLegend{
+  position:relative !important;
+  left:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  top:auto !important;
+  z-index:1 !important;
+  width:100% !important;
+  max-height:none !important;
+  overflow:visible !important;
+  margin:0 !important;
+}
+.sceneWrap .dock,
+.sceneWrap .sceneStatus,
+.sceneWrap .sceneWarning,
+.sceneWrap .codeLegend{
+  display:none !important;
+}
+@media(max-width:980px){
+  .belowSceneStatusRow{
+    grid-template-columns:1fr !important;
+  }
+  .belowSceneStatusRow .sceneStatus,
+  .belowSceneStatusRow .sceneWarning{
+    width:100% !important;
+  }
+}
+
+
+/* v1.3 CORNER CREDIT — no overlap */
+.cornerCredit{
+  position:relative;
+  right:auto;
+  bottom:auto;
+  z-index:1;
+  max-width:290px;
+  margin:16px 0 4px auto;
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid rgba(125,211,252,.18);
+  background:linear-gradient(180deg,rgba(2,8,20,.78),rgba(3,15,30,.72));
+  box-shadow:0 12px 28px rgba(0,0,0,.24);
+  color:#a9bed2;
+  font-size:10px;
+  line-height:1.38;
+  text-align:right;
+  backdrop-filter:blur(8px);
+}
+.cornerCredit b{
+  display:block;
+  color:#e8f1fb;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.04em;
+}
+.cornerCredit span{
+  display:block;
+  color:#8eefff;
+  font-weight:800;
+  margin-top:3px;
+  word-break:break-word;
+}
+@media(max-width:980px){
+  .cornerCredit{
+    max-width:100%;
+    margin:16px 0 4px auto;
+  }
+}
+
+
+/* v1.4 CREDIT VISIBLE NO OVERLAP */
+.sideRail{
+  position:relative !important;
+  height:100vh !important;
+  overflow:hidden !important;
+  padding:0 !important;
+  display:grid !important;
+  grid-template-rows:minmax(0,1fr) auto !important;
+}
+.sideRailContent{
+  min-height:0 !important;
+  overflow-y:auto !important;
+  padding:18px 16px 12px !important;
+}
+.cornerCredit{
+  position:relative !important;
+  right:auto !important;
+  bottom:auto !important;
+  z-index:1 !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:12px 16px 14px !important;
+  border-radius:0 !important;
+  border-top:1px solid rgba(125,211,252,.22) !important;
+  border-left:0 !important;
+  border-right:0 !important;
+  border-bottom:0 !important;
+  background:
+    radial-gradient(circle at 92% 0%,rgba(56,223,255,.11),transparent 32%),
+    linear-gradient(180deg,rgba(2,8,20,.92),rgba(3,15,30,.98)) !important;
+  box-shadow:0 -12px 34px rgba(0,0,0,.22) !important;
+  color:#a9bed2 !important;
+  font-size:10px !important;
+  line-height:1.38 !important;
+  text-align:right !important;
+  backdrop-filter:blur(8px) !important;
+}
+.cornerCredit b{
+  display:block !important;
+  color:#e8f1fb !important;
+  font-size:10px !important;
+  font-weight:900 !important;
+  letter-spacing:.04em !important;
+}
+.cornerCredit span{
+  display:block !important;
+  color:#8eefff !important;
+  font-weight:800 !important;
+  margin-top:3px !important;
+  word-break:break-word !important;
+}
+@media(max-width:980px){
+  .sideRail{
+    height:auto !important;
+    min-height:520px !important;
+  }
+  .sideRailContent{
+    overflow:visible !important;
+  }
+  .cornerCredit{
+    text-align:left !important;
+  }
+}
+
+</style>
+<style>
+a.back{color:#95e5ff;font-weight:750;text-decoration:none;font-size:12px;letter-spacing:0;text-transform:none;white-space:nowrap}
+a.back:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #8ce2ff;outline-offset:2px}
+</style><link rel="stylesheet" href="visores.css">
+</head>
+<body class="cwru">
 <div class="page">
-<header><div><div class="kicker">MOU/R³ · EXTERNAL OBSERVATION</div><div class="title">CWRU <span>Observability</span></div></div><div class="subtitle">Replay visual del análisis exploratorio sobre vibración de rodamientos. La escala observacional k se trata como variable y la lectura se mantiene limitada por controles surrogate.</div></header>
-<section class="scene"><canvas id="cv"></canvas><div class="legend"><strong>VISUALIZACIÓN MOU/R³</strong><br>Señal · embedding · apertura · respuesta observacional</div><div class="status"><b id="state">DE12 · lectura inicial</b><span id="desc">Seleccione una condición para recorrer cómo cambia la geometría observada y la utilidad de la lectura.</span></div></section>
-<aside class="rail"><h2>Replay experimental</h2><p class="small">Escena metodológica, no diagnóstico industrial.</p>
-<div class="box"><h3>Condición</h3><select id="mode"><option value="normal">Normal · DE12</option><option value="b7">Ball 0.007 in · DE12</option><option value="b14">Ball 0.014 in · DE12</option><option value="ir7">Inner race 0.007 in · DE12</option><option value="ir14">Inner race 0.014 in · DE48</option></select></div>
-<div class="box"><h3>Lectura</h3><div class="stat"><span>ω observacional</span><b id="omega">0.62</b></div><div class="meter"><i id="om"></i></div><div class="stat"><span>k seleccionado</span><b id="k">0.004</b></div><div class="stat"><span>Ventanas negativas</span><b id="neg">0.0%</b></div></div>
-<div class="box"><h3>Claim gate</h3><div class="stat"><span>Surrogates</span><b>199</b></div><div class="stat"><span>Lectura</span><b id="claim">TÉCNICA</b></div><p class="small" id="note">La visualización no sustituye la auditoría estadística del dataset ni constituye diagnóstico.</p></div>
-<div class="box"><h3>Referencia metodológica</h3><p class="small">CWRU DE12/DE48/FE · medianas, medias recortadas, ventanas negativas y distribución de k* deben leerse conjuntamente.</p><a class="back" href="index.html">← Volver a MOU/R³</a></div>
-</aside></div>
-<script>
-const c=document.getElementById('cv'),x=c.getContext('2d');let W,H,t=0,mode='normal';
-const D={normal:[.62,.004,'0.0%','TÉCNICA','DE12 · normal'],b7:[.59,.005,'2.1%','TÉCNICA','DE12 · Ball 0.007 in'],b14:[.55,.006,'3.8%','TÉCNICA','DE12 · Ball 0.014 in'],ir7:[.64,.004,'1.7%','TÉCNICA','DE12 · Inner race 0.007 in'],ir14:[.47,.011,'12.5%','TÉCNICA','DE48 · Inner race 0.014 in']};
-function resize(){W=c.width=c.clientWidth*devicePixelRatio;H=c.height=c.clientHeight*devicePixelRatio;x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=c.clientWidth;H=c.clientHeight}addEventListener('resize',resize);resize();
-function draw(){t+=.016;x.clearRect(0,0,W,H);let d=D[mode],cx=W/2,cy=H/2,s=Math.min(W,H)*.28;for(let layer=0;layer<5;layer++){x.beginPath();let n=180;for(let i=0;i<n;i++){let a=i/n*Math.PI*2;let r=s*(.72+layer*.055)+Math.sin(a*7+t*(.8+layer*.12))*s*(.035+layer*.008)+Math.sin(a*17-t*.4)*s*.018*(1-d[0]);let xx=cx+Math.cos(a)*r,yy=cy+Math.sin(a)*r*.72;x.lineTo(xx,yy)}x.closePath();x.strokeStyle='rgba(245,158,11,'+(0.18-layer*.025)+')';x.lineWidth=1.2;x.stroke()}for(let i=0;i<260;i++){let a=i*2.399+t*(.15+mode.length*.005),r=s*(.18+((i*37)%100)/100*.9);let wob=Math.sin(i*.71+t*2)*s*.025*(1-d[0]);let px=cx+Math.cos(a)*r+wob,py=cy+Math.sin(a)*r*.72+wob*.5;x.fillStyle=i%9===0?'rgba(251,191,36,.8)':'rgba(148,163,184,.24)';x.fillRect(px,py,1.6,1.6)}requestAnimationFrame(draw)}draw();
-function update(){let d=D[mode];omega.textContent=d[0].toFixed(2);om.style.width=(d[0]*100)+'%';k.textContent=d[1].toFixed(3);neg.textContent=d[2];claim.textContent=d[3];state.textContent=d[4];desc.textContent=d[0]>.6?'La estructura permanece relativamente legible en esta apertura; el resultado sigue siendo exploratorio.':'La apertura muestra mayor inestabilidad entre ventanas; la lectura debe conservar los outliers y controles surrogate.'}modeSel=document.getElementById('mode');modeSel.onchange=()=>{mode=modeSel.value;update()};update();
-</script></body></html>
+  <section class="visualCol">
+    <header class="topHeader">
+      <div class="headerBox">
+        <div>
+          <p class="kicker"><a class="back" href="index.html#cwru">← MOU/R³</a> · CWRU</p>
+          <h1 class="title">Observabilidad de Rodamientos</h1>
+        </div>
+        <p class="subtitle">
+          Estudio exploratorio con datos procesados del CWRU. La vista
+          muestra el canal, la condición, Ω y k. La traza de vibración es simulada.
+        </p>
+      </div>
+    </header>
+
+    <div class="sceneWrap">
+      <canvas id="three-canvas"></canvas>
+      <div class="vignette"></div>
+      <div class="scanline"></div>
+      <div class="signalHud" aria-label="Señal de vibración leída por MOU-R3">
+        <div class="signalHudTop"><span>Vibración simulada x(t)</span><b id="signalLabel">ventana ilustrativa</b></div>
+        <canvas id="signalTraceCanvas" width="900" height="210"></canvas>
+        <div class="signalLegend">
+          <span>traza de vibración</span>
+          <span>ventana actual</span>
+          <span>respuesta Ω/R³</span>
+        </div>
+        <div class="signalFootnote">La onda es ilustrativa. Los valores de Ω y k provienen de las ventanas procesadas de CWRU.</div>
+      </div>
+      
+
+    </div>
+
+    <div class="belowSceneInfo">
+      <div class="belowSceneControls">
+        <div class="dock dockStatic">
+        <button class="btn active" data-view="bearing">Rodamiento</button>
+        <button class="btn" data-view="sensor">Sensor</button>
+        <button class="btn" data-view="vibration">Vibración</button>
+        <button class="btn" data-view="claim">Claim gate</button>
+      </div>
+      </div>
+      <div class="belowSceneStatusRow">
+        <div class="sceneStatus" id="sceneStatus">Dataset: CWRU · Bloque: — · Condición: —</div>
+        <div class="sceneWarning">No es un sistema certificado de diagnóstico</div>
+      </div>
+      <div class="codeLegend" aria-label="CWRU code legend">
+        <div class="codeLegendBloque">
+          <div class="codeLegendTitle">Códigos de falla</div>
+          <span class="codePill"><b>IR</b> pista interna / inner race</span>
+          <span class="codePill"><b>B</b> bola / ball</span>
+          <span class="codePill"><b>Normal</b> referencia sin falla</span>
+        </div>
+        <div class="codeLegendBloque">
+          <div class="codeLegendTitle">Severidad</div>
+          <span class="codePill"><b>_7</b> 0.007 in</span>
+          <span class="codePill"><b>_14</b> 0.014 in</span>
+          <span class="codePill"><b>_21</b> 0.021 in</span>
+        </div>
+        <div class="codeLegendBloque">
+          <div class="codeLegendTitle">Contexto de señal</div>
+          <span class="codePill"><b>DE12</b> extremo de accionamiento 12k</span>
+          <span class="codePill"><b>DE48</b> extremo de accionamiento 48k</span>
+          <span class="codePill"><b>FE</b> extremo ventilador</span>
+          <span class="codePill warn"><b>Ω</b> respuesta de observabilidad</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sideRail">
+    <div class="sideRailContent">
+
+    <div class="railHeader">
+      <p class="eyebrow">CWRU Observability Replay</p>
+      <h2 id="caseTitle">Seleccionar caso</h2>
+      <p id="caseSubtitle">Drive-end / extremo ventilador observability profile under MOU/R³ Phase 21 artifacts.</p>
+    </div>
+
+    <div class="selectorGrid">
+      <label>Bloque
+        <select id="blockSelect"></select>
+      </label>
+      <label>Condición
+        <select id="conditionSelect"></select>
+      </label>
+    </div>
+
+    <button id="replayBtn" class="pipelineAction">Ejecutar replay del pipeline CWRU</button>
+
+    <div class="tabs">
+      <button class="tab active" data-panel="overview">Resumen</button>
+      <button class="tab" data-panel="windows">Ventanas</button>
+      <button class="tab" data-panel="surrogate">Surrogate</button>
+      <button class="tab" data-panel="claim">Alcance</button>
+    </div>
+
+    <section class="railPanel active" id="panel-overview">
+      <h3>Resumen de observabilidad</h3>
+      <div class="metric"><div class="metric-head"><span>Ω mediana</span><span id="omegaMedian">—</span></div><div class="meter"><i id="meterOmega"></i></div></div>
+      <div class="metric"><div class="metric-head"><span>Ω trim10</span><span id="omegaTrim">—</span></div><div class="meter"><i id="meterTrim"></i></div></div>
+      <div class="metric"><div class="metric-head"><span>Moda de k seleccionado</span><span id="kMode">—</span></div><div class="meter"><i id="meterK"></i></div></div>
+      <div class="statebox"><b>Clasificación visual exploratoria</b><span id="visualGate">—</span></div>
+      <div class="statebox"><b>Interpretación</b><span id="interpretation">—</span></div>
+      <div class="statebox"><b>Qué lee MOU/R³</b><span>La entrada es una señal de vibración segmentada en ventanas. El framework compara estructura por ventana, escala de observación k seleccionada, perfil Ω y contexto surrogate antes de permitir cualquier claim.</span></div>
+    </section>
+
+    <section class="railPanel" id="panel-windows">
+      <h3>Perfil de 48 ventanas</h3>
+      <canvas class="chartCanvas" id="windowChart" width="720" height="300"></canvas>
+      <table class="table">
+        <tr><td>Ventanas</td><td id="nVentanas">—</td></tr>
+        <tr><td>Ω min / max</td><td id="omegaMinMax">—</td></tr>
+        <tr><td>Fracción de ventanas negativas</td><td id="negRate">—</td></tr>
+        <tr><td>Mediana del rango de prueba</td><td id="testRange">—</td></tr>
+      </table>
+    </section>
+
+    <section class="railPanel" id="panel-surrogate">
+      <h3>Contexto surrogate / control nulo</h3>
+      <table class="table">
+        <tr><td>Fuente surrogate</td><td id="surSource">—</td></tr>
+        <tr><td>Diferencia media frente al control</td><td id="surDelta">—</td></tr>
+        <tr><td>Fracción por encima del control</td><td id="surRate">—</td></tr>
+        <tr><td>Contexto del claim</td><td id="surClaim">—</td></tr>
+      </table>
+      <div class="statebox"><b>Importante</b><span>La comparación con surrogate se muestra solo donde existe metadata piloto. La ausencia de datos surrogate no se trata como evidencia positiva.</span></div>
+    </section>
+
+    <section class="railPanel" id="panel-claim">
+      <h3>Límite del claim</h3>
+      <p>Esta pantalla es una visualización metodológica, no un producto diagnóstico.</p>
+      <div class="statebox"><b>Permitido</b><span>Comparar perfiles por canal y condición, recorrer Ω por ventana y revisar el valor de k seleccionado. IR_7 identifica una falla de pista interna de 0,007 pulgadas.</span></div>
+      <div class="statebox"><b>No permitido</b><span>Sin diagnóstico certificado de fallas, sin claim de clasificador listo para producción, sin validación universal de MOU/R³.</span></div>
+      <div class="warningStrip">
+        <span>Exploratorio</span>
+        <span>Piloto CWRU</span>
+        <span>Sin certificación</span>
+        <span>Claim gate visible</span>
+      </div>
+    </section>
+
+    </div>
+
+    <div class="cornerCredit" aria-label="Crédito y DOI">
+      <b>Desarrollado por Emanuel Duarte</b>
+      <span>DOI 10.5281/zenodo.20482755</span>
+    </div>
+
+</aside>
+</div>
+
+<script type="module">
+import * as THREE from './visual-3d.js';
+
+const DATA = window.CWRU_OBSERVABILITY_DATA || {cases:[],windows:[],blocks:[]};
+const $ = id => document.getElementById(id);
+const fmt = (x,d=3) => (x===null || x===undefined || Number.isNaN(Number(x))) ? "—" : Number(x).toFixed(d);
+const pct = x => (x===null || x===undefined || Number.isNaN(Number(x))) ? "—" : (Number(x)*100).toFixed(1)+"%";
+
+let selectedBloque = "DE12";
+let selectedCondición = "Normal";
+let replay = false;
+let replayT = 0;
+let activeView = "bearing";
+
+function currentCase(){
+  return DATA.cases.find(c => c.block===selectedBloque && c.condition===selectedCondición) || DATA.cases[0];
+}
+function currentVentanas(){
+  const c = currentCase();
+  return DATA.windows.filter(w => w.case_id===c.id).sort((a,b)=>(a.window_id||0)-(b.window_id||0));
+}
+
+function initSelectors(){
+  const blocks = [...new Set(DATA.cases.map(c => c.block))].sort();
+  $("blockSelect").innerHTML = blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+  $("blockSelect").value = selectedBloque;
+  updateCondicións();
+  $("blockSelect").addEventListener("change", () => {
+    selectedBloque = $("blockSelect").value;
+    updateCondicións();
+    updateUI();
+  });
+  $("conditionSelect").addEventListener("change", () => {
+    selectedCondición = $("conditionSelect").value;
+    updateUI();
+  });
+}
+function updateCondicións(){
+  const conditions = DATA.cases.filter(c => c.block===selectedBloque).map(c => c.condition);
+  const order = c => c==="Normal" ? "000" : c;
+  conditions.sort((a,b)=>order(a).localeCompare(order(b),undefined,{numeric:true}));
+  if(!conditions.includes(selectedCondición)) selectedCondición = conditions[0];
+  $("conditionSelect").innerHTML = conditions.map(c => `<option value="${c}">${c}</option>`).join("");
+  $("conditionSelect").value = selectedCondición;
+}
+function gateText(g){
+  const map = {
+    BASELINE_REFERENCE:"Perfil de referencia basal; comparar contra condiciones de falla sin tratarlo como ausencia de dinámica.",
+    HIGH_OBSERVABILITY_PROFILE:"Observabilidad alta entre ventanas. Revisá la estabilidad y los controles antes de interpretar el perfil.",
+    MODERATE_OBSERVABILITY_PROFILE:"Perfil de observabilidad moderada. Útil para comparar, no para un claim independiente.",
+    LOW_TO_MODERATE_PROFILE:"Perfil de observabilidad baja a moderada. Tratar como señal débil o dependiente del contexto.",
+    UNSTABLE_OR_MIXED_WINDOWS:"Ventanas mixtas o inestables; el perfil requiere cautela."
+  };
+  return map[g] || "Perfil exploratorio.";
+}
+function updateUI(){
+  const c = currentCase();
+  if(!c) return;
+  $("caseTitle").textContent = `${c.block} · ${c.condition}`;
+  $("caseSubtitle").textContent = `${c.sampling_context} · ${c.family} · ${c.n_windows} ventanas`;
+  $("sceneStatus").textContent = `Dataset: CWRU · Bloque: ${c.block} · Condición: ${c.condition}`;
+  $("omegaMedian").textContent = fmt(c.omega_median,3);
+  $("omegaTrim").textContent = fmt(c.omega_trim10,3);
+  $("kMode").textContent = c.selected_k_mode ?? "—";
+  $("meterOmega").style.width = `${Math.max(0,Math.min(100,(c.omega_median||0)*100))}%`;
+  $("meterTrim").style.width = `${Math.max(0,Math.min(100,(c.omega_trim10||0)*100))}%`;
+  $("meterK").style.width = `${Math.max(6,Math.min(100,((c.selected_k_mode||1)/32)*100))}%`;
+  $("visualGate").textContent = c.visual_gate;
+  $("interpretation").textContent = gateText(c.visual_gate);
+  $("nVentanas").textContent = c.n_windows ?? "—";
+  $("omegaMinMax").textContent = `${fmt(c.omega_min,3)} / ${fmt(c.omega_max,3)}`;
+  $("negRate").textContent = pct(c.negative_window_rate);
+  $("testRange").textContent = fmt(c.test_range_median,3);
+
+  if(c.surrogate){
+    $("surSource").textContent = c.surrogate.source || "metadata piloto";
+    $("surDelta").textContent = fmt(c.surrogate.real_minus_surrogate_median_mean,3);
+    $("surRate").textContent = pct(c.surrogate.real_gt_surrogate_median_rate);
+    $("surClaim").textContent = c.claim;
+  }else{
+    $("surSource").textContent = "no disponible para este caso";
+    $("surDelta").textContent = "—";
+    $("surRate").textContent = "—";
+    $("surClaim").textContent = "no se muestra claim surrogate positivo";
+  }
+
+  drawWindowChart();
+  drawSignalTrace();
+  updateSceneAccent();
+}
+
+function deterministicSeed(text){
+  let h = 2166136261;
+  for(let i=0;i<text.length;i++){
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+function drawSignalTrace(){
+  const canvas = $("signalTraceCanvas");
+  if(!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const c = currentCase();
+  const rows = currentVentanas();
+  if(!c) return;
+
+  const now = performance.now()*0.001;
+  const seed = deterministicSeed(c.id || "cwru");
+  const omega = Math.max(0, Math.min(1, c.omega_median || .45));
+  const k = c.selected_k_mode || 8;
+  const family = c.family || "Normal";
+  const cond = c.condition || "Normal";
+
+  let activeWindow = 0;
+  if(rows.length){
+    activeWindow = replay ? Math.floor((now*5) % rows.length) : Math.floor((now*.9) % rows.length);
+  }
+  const wr = rows[activeWindow] || {};
+  const localOmega = Math.max(0, Math.min(1, wr.omega ?? omega));
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "rgba(2,8,20,.36)";
+  ctx.fillRect(0,0,w,h);
+
+  // grid
+  ctx.strokeStyle = "rgba(125,211,252,.09)";
+  ctx.lineWidth = 1;
+  for(let i=0;i<7;i++){
+    const y = 22 + i*(h-44)/6;
+    ctx.beginPath(); ctx.moveTo(18,y); ctx.lineTo(w-18,y); ctx.stroke();
+  }
+  for(let i=0;i<12;i++){
+    const x = 18 + i*(w-36)/11;
+    ctx.beginPath(); ctx.moveTo(x,18); ctx.lineTo(x,h-18); ctx.stroke();
+  }
+
+  // Generate an illustrative vibration waveform shaped by condition/family.
+  const n = 420;
+  const vals = [];
+  for(let i=0;i<n;i++){
+    const t = i/(n-1);
+    const base = Math.sin(t*Math.PI*2*(7 + seed*2) + now*.6);
+    const high = .34*Math.sin(t*Math.PI*2*(31 + (k%9)) + now*2.2);
+    const micro = .13*Math.sin(t*Math.PI*2*(67 + seed*13) + i*.07);
+    let impact = 0;
+    if(family === "B"){
+      const period = .115 + seed*.025;
+      const phase = ((t + now*.055 + seed*.2) % period) / period;
+      impact = Math.exp(-Math.pow((phase-.08)/.05,2)) * (0.55 + omega*.45);
+    }else if(family === "IR"){
+      const period = .085 + seed*.018;
+      const phase = ((t + now*.075 + seed*.15) % period) / period;
+      impact = Math.exp(-Math.pow((phase-.045)/.034,2)) * (0.75 + omega*.55);
+    }else{
+      impact = .06*Math.sin(t*Math.PI*2*3 + now);
+    }
+    const amp = .34 + omega*.34;
+    vals.push((base*.55 + high + micro + impact) * amp);
+  }
+  const maxAbs = Math.max(.001, ...vals.map(v=>Math.abs(v)));
+  const yOf = v => h/2 - (v/maxAbs)*(h*.34);
+  const xOf = i => 24 + i*(w-48)/(n-1);
+
+  // current analysis ventana highlight
+  const winCenter = rows.length ? activeWindow / Math.max(1, rows.length-1) : ((now*.1)%1);
+  const bandW = Math.max(56, w * (.075 + Math.min(.10, k/420)));
+  const bandX = 24 + winCenter*(w-48) - bandW/2;
+  const grad = ctx.createLinearGradient(bandX,0,bandX+bandW,0);
+  grad.addColorStop(0,"rgba(245,158,11,0)");
+  grad.addColorStop(.5,"rgba(245,158,11,.20)");
+  grad.addColorStop(1,"rgba(245,158,11,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(bandX,18,bandW,h-36);
+
+  // traza de vibración glow
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "rgba(56,223,255,.11)";
+  ctx.beginPath();
+  vals.forEach((v,i)=> i ? ctx.lineTo(xOf(i),yOf(v)) : ctx.moveTo(xOf(i),yOf(v)));
+  ctx.stroke();
+
+  ctx.lineWidth = 2.1;
+  const traceGrad = ctx.createLinearGradient(20,0,w-20,0);
+  traceGrad.addColorStop(0,"rgba(56,223,255,.72)");
+  traceGrad.addColorStop(.55,"rgba(142,239,255,.96)");
+  traceGrad.addColorStop(1,"rgba(192,132,252,.78)");
+  ctx.strokeStyle = traceGrad;
+  ctx.beginPath();
+  vals.forEach((v,i)=> i ? ctx.lineTo(xOf(i),yOf(v)) : ctx.moveTo(xOf(i),yOf(v)));
+  ctx.stroke();
+
+  // Omega response line
+  if(rows.length){
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "rgba(192,132,252,.90)";
+    ctx.beginPath();
+    rows.forEach((r,i)=>{
+      const x = 24 + i*(w-48)/Math.max(1,rows.length-1);
+      const y = h-24 - Math.max(0,Math.min(1,r.omega||0))*(h*.26);
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  }
+
+  // active ventana marker
+  const mx = 24 + winCenter*(w-48);
+  ctx.strokeStyle = "rgba(245,158,11,.88)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx,18); ctx.lineTo(mx,h-18); ctx.stroke();
+
+  ctx.fillStyle = "rgba(234,246,255,.92)";
+  ctx.font = "18px Inter, sans-serif";
+  ctx.fillText(`${c.block} · ${cond}`, 24, 28);
+
+  ctx.fillStyle = "rgba(253,230,138,.94)";
+  ctx.font = "16px ui-monospace, monospace";
+  ctx.fillText(`ventana ${wr.window_id ?? activeWindow} · Ω ${fmt(localOmega,3)} · k ${wr.selected_k ?? k}`, 24, h-16);
+
+  $("signalLabel").textContent = family === "Normal" ? "vibración basal" : `${family} vibración · ${cond}`;
+}
+
+function drawWindowChart(){
+  const canvas = $("windowChart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const rows = currentVentanas();
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = "rgba(2,8,20,.35)";
+  ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle = "rgba(125,211,252,.16)";
+  ctx.lineWidth = 1;
+  for(let i=0;i<5;i++){
+    const y = 24 + i*(h-48)/4;
+    ctx.beginPath(); ctx.moveTo(36,y); ctx.lineTo(w-18,y); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(169,187,203,.8)";
+  ctx.font = "20px Inter, sans-serif";
+  ctx.fillText("Ω por ventana", 36, 28);
+  if(!rows.length) return;
+  const xs = rows.map((r,i)=>36 + i*(w-70)/(rows.length-1));
+  const ys = rows.map(r => h-28 - Math.max(0,Math.min(1,r.omega||0))*(h-64));
+  ctx.strokeStyle = "rgba(56,223,255,.90)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  xs.forEach((x,i)=> i ? ctx.lineTo(x,ys[i]) : ctx.moveTo(x,ys[i]));
+  ctx.stroke();
+  ctx.fillStyle = "rgba(245,158,11,.92)";
+  xs.forEach((x,i)=>{
+    const radius = 3 + Math.min(5, (rows[i].selected_k||1)/16);
+    ctx.beginPath(); ctx.arc(x,ys[i],radius,0,Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle = "rgba(253,230,138,.9)";
+  ctx.font = "18px ui-monospace, monospace";
+  ctx.fillText("tamaño del punto ≈ k seleccionado", 36, h-8);
+}
+
+function switchPanel(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.panel===name));
+  document.querySelectorAll(".railPanel").forEach(p=>p.classList.toggle("active", p.id===`panel-${name}`));
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchPanel(t.dataset.panel)));
+document.querySelectorAll(".dock .btn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".dock .btn").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  activeView = b.dataset.view;
+  updateSceneAccent();
+}));
+$("replayBtn").addEventListener("click", ()=>{
+  replay = !replay;
+  $("replayBtn").classList.toggle("active", replay);
+  $("replayBtn").textContent = replay ? "Replay del pipeline en curso" : "Ejecutar replay del pipeline CWRU";
+});
+
+/* Three.js industrial scene */
+const canvas = $("three-canvas");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(6,4,7);
+camera.lookAt(0,0,0);
+
+scene.add(new THREE.AmbientLight(0x9edfff, .65));
+const key = new THREE.DirectionalLight(0xffffff, 1.8);
+key.position.set(5,7,4);
+scene.add(key);
+const cyanLight = new THREE.PointLight(0x38dfff, 2.0, 12);
+cyanLight.position.set(-3,2.5,2);
+scene.add(cyanLight);
+const amberLight = new THREE.PointLight(0xf59e0b, 1.5, 10);
+amberLight.position.set(2,-1,3);
+scene.add(amberLight);
+
+const group = new THREE.Group();
+scene.add(group);
+
+const matMetal = new THREE.MeshStandardMaterial({color:0x8293a4, metalness:.78, roughness:.22});
+const matDark = new THREE.MeshStandardMaterial({color:0x0b1724, metalness:.55, roughness:.35});
+const matCyan = new THREE.MeshStandardMaterial({color:0x38dfff, emissive:0x0b8faf, emissiveIntensity:.45, metalness:.3, roughness:.25});
+const matAmber = new THREE.MeshStandardMaterial({color:0xf59e0b, emissive:0x8a3d00, emissiveIntensity:.35, metalness:.25, roughness:.28});
+const matViolet = new THREE.MeshStandardMaterial({color:0xc084fc, emissive:0x4d168a, emissiveIntensity:.35, metalness:.25, roughness:.25});
+const matGlowCyan = new THREE.MeshBasicMaterial({color:0x38dfff, transparent:true, opacity:.32, blending:THREE.AdditiveBlending, depthWrite:false});
+const matGlowAmber = new THREE.MeshBasicMaterial({color:0xf59e0b, transparent:true, opacity:.26, blending:THREE.AdditiveBlending, depthWrite:false});
+const matGlowViolet = new THREE.MeshBasicMaterial({color:0xc084fc, transparent:true, opacity:.23, blending:THREE.AdditiveBlending, depthWrite:false});
+const matParticle = new THREE.MeshBasicMaterial({color:0x8eefff, transparent:true, opacity:.88, blending:THREE.AdditiveBlending, depthWrite:false});
+const matParticleAmber = new THREE.MeshBasicMaterial({color:0xfde68a, transparent:true, opacity:.82, blending:THREE.AdditiveBlending, depthWrite:false});
+
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,5.4,64), matMetal);
+shaft.rotation.z = Math.PI/2;
+group.add(shaft);
+
+const bearingOuter = new THREE.Mesh(new THREE.TorusGeometry(1.18,.17,18,110), matMetal);
+bearingOuter.rotation.y = Math.PI/2;
+group.add(bearingOuter);
+
+const bearingInner = new THREE.Mesh(new THREE.TorusGeometry(.65,.11,18,96), matDark);
+bearingInner.rotation.y = Math.PI/2;
+group.add(bearingInner);
+
+const cage = new THREE.Group();
+for(let i=0;i<12;i++){
+  const a = i*Math.PI*2/12;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.105,24,24), matCyan);
+  ball.position.set(0, Math.cos(a)*.91, Math.sin(a)*.91);
+  cage.add(ball);
+}
+group.add(cage);
+
+/* Visual upgrade v0.2: orbital observability rings and luminous signal particles */
+const haloGroup = new THREE.Group();
+group.add(haloGroup);
+
+const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.62,.012,12,180), matGlowCyan);
+ringA.rotation.y = Math.PI/2;
+haloGroup.add(ringA);
+
+const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.92,.010,12,180), matGlowViolet);
+ringB.rotation.y = Math.PI/2;
+ringB.rotation.x = .62;
+haloGroup.add(ringB);
+
+const ringC = new THREE.Mesh(new THREE.TorusGeometry(2.22,.009,12,180), matGlowAmber);
+ringC.rotation.y = Math.PI/2;
+ringC.rotation.z = -.58;
+haloGroup.add(ringC);
+
+const ringD = new THREE.Mesh(new THREE.TorusGeometry(2.55,.006,10,220), matGlowCyan);
+ringD.rotation.y = Math.PI/2;
+ringD.rotation.x = 1.22;
+ringD.material = matGlowCyan.clone();
+ringD.material.opacity = .14;
+haloGroup.add(ringD);
+
+const signalPoints = [];
+const particleGeo = new THREE.SphereGeometry(.032,12,12);
+for(let i=0;i<54;i++){
+  const p = new THREE.Mesh(particleGeo, i%4===0 ? matParticleAmber : matParticle);
+  const radius = 1.48 + (i%9)*.105;
+  const speed = .28 + (i%7)*.035;
+  const phase = i*.73;
+  const tilt = (i%3===0 ? .72 : (i%3===1 ? -.54 : .18));
+  p.userData = {radius,speed,phase,tilt,lift:-.08 + (i%5)*.04};
+  haloGroup.add(p);
+  signalPoints.push(p);
+}
+
+const fieldLines = new THREE.Group();
+for(let i=0;i<7;i++){
+  const pts = [];
+  for(let j=0;j<96;j++){
+    const t = j/95;
+    const x = -2.9 + t*5.8;
+    const y = -1.06 + i*.34 + Math.sin(t*Math.PI*2 + i*.7)*.035;
+    const z = -1.65 + Math.sin(t*Math.PI*2 + i*.41)*.12;
+    pts.push(new THREE.Vector3(x,y,z));
+  }
+  const mat = new THREE.LineBasicMaterial({
+    color:i%2?0x38dfff:0xf59e0b,
+    transparent:true,
+    opacity:i%2?.18:.14,
+    blending:THREE.AdditiveBlending
+  });
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  fieldLines.add(new THREE.Line(geo,mat));
+}
+group.add(fieldLines);
+
+const motor = new THREE.Mesh(new THREE.BoxGeometry(2.2,1.55,1.55), matDark);
+motor.position.x = -2.55;
+group.add(motor);
+const motorCap = new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.18,64), matMetal);
+motorCap.position.x = -1.43;
+motorCap.rotation.z = Math.PI/2;
+group.add(motorCap);
+
+const sensorDE = new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32), matAmber);
+sensorDE.position.set(-.65,1.55,.55);
+group.add(sensorDE);
+const sensorFE = new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32), matViolet);
+sensorFE.position.set(-3.3,1.18,.45);
+group.add(sensorFE);
+
+const sensorDEPulse = new THREE.Mesh(new THREE.TorusGeometry(.34,.01,10,80), matGlowAmber);
+sensorDEPulse.position.copy(sensorDE.position);
+sensorDEPulse.rotation.x = Math.PI/2;
+group.add(sensorDEPulse);
+
+const sensorFEPulse = new THREE.Mesh(new THREE.TorusGeometry(.34,.01,10,80), matGlowViolet);
+sensorFEPulse.position.copy(sensorFE.position);
+sensorFEPulse.rotation.x = Math.PI/2;
+group.add(sensorFEPulse);
+
+const vibration = new THREE.Group();
+for(let i=0;i<34;i++){
+  const lineMat = new THREE.LineBasicMaterial({color:i%2?0x38dfff:0xf59e0b, transparent:true, opacity:.28});
+  const y = -1.45 + i*.085;
+  const pts = [];
+  for(let j=0;j<30;j++){
+    const x = -2.7 + j*.18;
+    pts.push(new THREE.Vector3(x, y + Math.sin(j*.8+i*.2)*.035, -1.35));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  vibration.add(new THREE.Line(geo,lineMat));
+}
+group.add(vibration);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(9,5),
+  new THREE.MeshStandardMaterial({color:0x03101f, metalness:.2, roughness:.8, transparent:true, opacity:.55})
+);
+floor.rotation.x = -Math.PI/2;
+floor.position.y = -1.45;
+group.add(floor);
+
+function updateSceneAccent(){
+  const c = currentCase();
+  if(!c) return;
+  sensorDE.visible = c.block.startsWith("DE");
+  sensorFE.visible = c.block === "FE";
+  const omega = c.omega_median || .4;
+  const scale = .85 + omega*.5;
+  bearingOuter.scale.setScalar(scale);
+  bearingInner.scale.setScalar(.95 + omega*.12);
+  vibration.visible = activeView === "vibration" || activeView === "claim";
+  if(activeView === "sensor"){
+    sensorDE.scale.setScalar(sensorDE.visible ? 1.5 : 1);
+    sensorFE.scale.setScalar(sensorFE.visible ? 1.5 : 1);
+  }else{
+    sensorDE.scale.setScalar(1);
+    sensorFE.scale.setScalar(1);
+  }
+  if(activeView === "claim"){
+    amberLight.intensity = 2.5;
+    cyanLight.intensity = 1.2;
+    ringC.material.opacity = .42;
+    ringA.material.opacity = .18;
+  }else if(activeView === "sensor"){
+    amberLight.intensity = 2.1;
+    cyanLight.intensity = 1.7;
+    ringA.material.opacity = .28;
+    ringC.material.opacity = .32;
+  }else if(activeView === "vibration"){
+    amberLight.intensity = 2.0;
+    cyanLight.intensity = 2.2;
+    ringA.material.opacity = .36;
+    ringB.material.opacity = .31;
+  }else{
+    amberLight.intensity = 1.5;
+    cyanLight.intensity = 2.0;
+    ringA.material.opacity = .32;
+    ringB.material.opacity = .23;
+    ringC.material.opacity = .26;
+  }
+}
+
+function resize(){
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(rect.width, rect.height, false);
+  camera.aspect = rect.width/rect.height;
+  camera.fov = Math.max(42,Math.min(77,48/camera.aspect));
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+
+function animate(){
+  requestAnimationFrame(animate);
+  const c = currentCase() || {};
+  const speed = .01 + (c.omega_median||.5)*.02;
+  const now = performance.now()*0.001;
+  shaft.rotation.x += speed;
+  cage.rotation.x += speed*2.4;
+  ringA.rotation.z += .0035 + speed*.08;
+  ringB.rotation.z -= .0027 + speed*.04;
+  ringC.rotation.x += .0022;
+  ringD.rotation.z -= .0018;
+  haloGroup.rotation.x = Math.sin(now*.32)*.06;
+  haloGroup.rotation.z = Math.cos(now*.21)*.045;
+  signalPoints.forEach((p,i)=>{
+    const u = p.userData;
+    const a = now*u.speed + u.phase;
+    p.position.set(
+      Math.sin(a)*u.radius*.18,
+      Math.cos(a)*u.radius,
+      Math.sin(a+u.tilt)*u.radius + u.lift
+    );
+    p.scale.setScalar(.72 + .42*Math.sin(now*1.7 + i));
+  });
+  fieldLines.children.forEach((line,i)=>{
+    line.material.opacity = (i%2?.12:.10) + .08*Math.max(0,Math.sin(now*.9+i));
+  });
+  const pulse = 1 + Math.max(0,Math.sin(now*2.4))*.38;
+  sensorDEPulse.scale.setScalar(sensorDE.visible ? pulse : .68);
+  sensorFEPulse.scale.setScalar(sensorFE.visible ? pulse : .68);
+  sensorDEPulse.visible = sensorDE.visible || activeView==="sensor";
+  sensorFEPulse.visible = sensorFE.visible || activeView==="sensor";
+  group.rotation.y = Math.sin(performance.now()*0.00025)*.08;
+  if(replay){
+    replayT += .012;
+    const cases = DATA.cases.filter(x=>x.block===selectedBloque);
+    if(cases.length && replayT > 1){
+      replayT = 0;
+      const idx = cases.findIndex(x=>x.condition===selectedCondición);
+      selectedCondición = cases[(idx+1) % cases.length].condition;
+      $("conditionSelect").value = selectedCondición;
+      updateUI();
+    }
+  }
+  drawSignalTrace();
+  renderer.render(scene,camera);
+}
+resize();
+initSelectors();
+updateUI();
+animate();
+</script>
+</body>
+</html>

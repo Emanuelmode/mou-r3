@@ -1,0 +1,41 @@
+{
+  "phase": "MOU/R3 Phase 16 — Data Mode Contract",
+  "visualization_status": "ventanas sintéticas",
+  "claim_level": "technical_observation_only",
+  "diagnostic_status": "Sin uso clínico ni diagnóstico.",
+  "dataset": {
+    "name": "demo_synthetic_r3_playback",
+    "source_file": "r3-playback-data.json",
+    "origin": "synthetic narrative sequence for interface testing and scientific communication",
+    "real_signal_used": false
+  },
+  "methodological_frame": {
+    "epsilon": "visual placeholder for observational distance; not yet computed from real kNN calibration in this page",
+    "tau": "visual placeholder for temporal delay/echo; not yet computed from AMI or pipeline output in this page",
+    "omega_r3": "visual co-stabilization proxy for playback; not yet a validated scalar metric",
+    "embedding_dimension": "m = 3 intended in MOU pipeline context; not computed inside this web page",
+    "claim_gate": "keeps interpretation conservative unless real data, controls and surrogate audits are attached"
+  },
+  "null_model_status": {
+    "surrogate_comparison": "No ejecutado en esta demo",
+    "surrogate_result": "not run in this visualization",
+    "interpretation": "current page demonstrates interpretability structure, not empirical validation"
+  },
+  "limitations": [
+    "The current playback values are synthetic and should not be presented as ECG findings.",
+    "The page does not compute lambda, D2, LZ, TE, SampEn or surrogate statistics in-browser.",
+    "No patient, clinical, diagnostic or external consistency claim is supported by this demo.",
+    "A real scientific claim requires reproducible pipeline output, dataset citation, parameters and null-model comparison."
+  ],
+  "next_hardening_steps": [
+    "Export playback JSON directly from the MOU/R3 pipeline.",
+    "Add dataset name, record ID, sampling rate, window size, overlap and channel metadata.",
+    "Attach surrogate audit results for each playback window.",
+    "Add DOI/repository commit hash and reproducibility manifest.",
+    "Separate demo mode from real-data mode in the UI."
+  ],
+  "data_mode": "DEMO_PLAYBACK",
+  "data_mode_label": "SIMULACIÓN",
+  "real_pipeline_data": false,
+  "visual_layout_status": "unchanged from Phase 15 clean protected heart"
+}
